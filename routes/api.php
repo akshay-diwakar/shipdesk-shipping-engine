@@ -23,6 +23,7 @@ Route::prefix('v1')->group(function () {
     // Shipment endpoints protected with Sanctum
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/shipments', [ShipmentController::class, 'index']);
+        Route::post('/shipments', [ShipmentController::class, 'store']);
         Route::get('/shipments/{shipment}', [ShipmentController::class, 'show']);
     });
 });
