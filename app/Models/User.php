@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -49,6 +50,19 @@ class User extends Authenticatable
     }
 
     /**
+     * Bootstrap the model and its events.
+     * Design decision: Automatically provisions a zero-balance wallet for newly created sellers.
+     */
+    protected static function booted(): void
+    {
+        static::created(function (User $user) {
+            if ($user->role === 'seller' && ! $user->wallet()->exists()) {
+                $user->wallet()->create(['balance' => 0.00]);
+            }
+        });
+    }
+
+    /**
      * Determine if user has admin privileges.
      */
     public function isAdmin(): bool
@@ -70,5 +84,13 @@ class User extends Authenticatable
     public function shipments(): HasMany
     {
         return $this->hasMany(Shipment::class, 'seller_id');
+    }
+
+    /**
+     * Wallet associated with this seller.
+     */
+    public function wallet(): HasOne
+    {
+        return $this->hasOne(Wallet::class, 'seller_id');
     }
 }

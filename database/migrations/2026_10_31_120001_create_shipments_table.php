@@ -25,9 +25,6 @@ return new class extends Migration
             $table->decimal('amount', 10, 2);
             $table->string('status'); // e.g. booked, in_transit, delivered, cancelled
             $table->timestamp('created_at')->useCurrent();
-
-            // Composite index for high-volume seller-filtered reporting
-            $table->index(['seller_id', 'status', 'created_at']);
         });
     }
 
