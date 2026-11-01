@@ -12,6 +12,8 @@ use App\Services\Pincode\PincodeService;
 use App\Services\Wallet\Exceptions\InsufficientWalletBalanceException;
 use App\Services\Wallet\WalletService;
 use Illuminate\Http\JsonResponse;
+use App\Http\Requests\Api\V1\GetShipmentsRequest;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
@@ -20,14 +22,34 @@ use Illuminate\Validation\ValidationException;
 class ShipmentController extends Controller
 {
     /**
-     * Display a listing of shipments.
-     * Note: Scoped automatically by SellerShipmentScope when authenticated as seller.
+     * Display a listing of shipments with filters and cursor pagination.
+     * Design decision: Cursor pagination avoids costly offset queries over large 100k+ dataset.
+     * Global scope restricts sellers to their own shipments while admin can view all.
      */
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(GetShipmentsRequest $request): AnonymousResourceCollection
     {
-        $shipments = Shipment::with('statusHistories')
-            ->latest('id')
-            ->paginate(15);
+        $query = Shipment::with('statusHistories');
+
+        if ($status = $request->input('status')) {
+            $query->where('status', $status);
+        }
+
+        if ($from = $request->input('from')) {
+            $query->where('created_at', '>=', Carbon::parse($from)->startOfDay());
+        }
+
+        if ($to = $request->input('to')) {
+            $query->where('created_at', '<=', Carbon::parse($to)->endOfDay());
+        }
+
+        if ($awb = $request->input('awb')) {
+            $query->where('awb', 'like', "%{$awb}%");
+        }
+
+        $perPage = (int) $request->input('per_page', 15);
+        $perPage = min(max($perPage, 1), 100);
+
+        $shipments = $query->orderByDesc('id')->cursorPaginate($perPage);
 
         return ShipmentResource::collection($shipments);
     }
