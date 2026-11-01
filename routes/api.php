@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\RazorpayWebhookController;
+use App\Http\Controllers\Api\V1\Admin\AdminSellerController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\RateController;
@@ -41,6 +42,11 @@ Route::prefix('v1')->group(function () {
             Route::get('/', [WalletController::class, 'show']);
             Route::post('/recharge', [WalletController::class, 'recharge']);
             Route::post('/verify', [WalletController::class, 'verify']);
+        });
+
+        // Admin-only endpoints
+        Route::middleware('admin')->prefix('admin')->group(function () {
+            Route::get('/sellers', [AdminSellerController::class, 'index']);
         });
     });
 });
