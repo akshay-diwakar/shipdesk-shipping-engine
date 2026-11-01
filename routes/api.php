@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\RazorpayWebhookController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\RateController;
 use App\Http\Controllers\Api\V1\ShipmentController;
 use App\Http\Controllers\Api\V1\WalletController;
@@ -27,6 +28,9 @@ Route::prefix('v1')->group(function () {
 
     // Authenticated endpoints protected with Sanctum
     Route::middleware('auth:sanctum')->group(function () {
+        // Analytics Dashboard
+        Route::get('/dashboard', DashboardController::class);
+
         // Shipment endpoints
         Route::get('/shipments', [ShipmentController::class, 'index']);
         Route::post('/shipments', [ShipmentController::class, 'store']);
