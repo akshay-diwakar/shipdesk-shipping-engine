@@ -18,6 +18,7 @@ class ShipmentBookingTest extends TestCase
     public function test_seller_can_book_shipment_via_chosen_courier(): void
     {
         $seller = User::factory()->seller()->create();
+        $seller->wallet->update(['balance' => 500.00]);
         Sanctum::actingAs($seller);
 
         $this->mock(PincodeService::class, function ($mock) {
@@ -66,6 +67,8 @@ class ShipmentBookingTest extends TestCase
                 ],
             ]);
 
+        $this->assertEquals(120.00, $response->json('data.amount'));
+
         // Verify database records
         $this->assertDatabaseHas('shipments', [
             'seller_id' => $seller->id,
@@ -78,6 +81,20 @@ class ShipmentBookingTest extends TestCase
             'status' => 'booked',
         ]);
 
+        // Verify wallet was debited
+        $this->assertDatabaseHas('wallets', [
+            'id' => $seller->wallet->id,
+            'balance' => 380.00,
+        ]);
+
+        $this->assertDatabaseHas('wallet_transactions', [
+            'wallet_id' => $seller->wallet->id,
+            'type' => 'debit',
+            'amount' => 120.00,
+            'reference' => 'AWB-CA-123456',
+            'balance_after' => 380.00,
+        ]);
+
         // Verify courier API log was recorded
         $this->assertDatabaseHas('courier_api_logs', [
             'courier' => 'courier-a',
@@ -86,9 +103,34 @@ class ShipmentBookingTest extends TestCase
         ]);
     }
 
+    public function test_booking_rejected_with_402_if_insufficient_wallet_balance(): void
+    {
+        $seller = User::factory()->seller()->create();
+        $seller->wallet->update(['balance' => 50.00]);
+        Sanctum::actingAs($seller);
+
+        $response = $this->postJson('/api/v1/shipments', [
+            'courier' => 'courier-a',
+            'pickup_pincode' => '110001',
+            'delivery_pincode' => '400001',
+            'weight_grams' => 500,
+            'payment_mode' => 'prepaid',
+            'amount' => 120.00,
+        ]);
+
+        $response->assertStatus(402)
+            ->assertJsonStructure(['message']);
+
+        // Assert no shipment was created
+        $this->assertDatabaseMissing('shipments', [
+            'seller_id' => $seller->id,
+        ]);
+    }
+
     public function test_booking_fails_validation_for_invalid_courier(): void
     {
         $seller = User::factory()->seller()->create();
+        $seller->wallet->update(['balance' => 500.00]);
         Sanctum::actingAs($seller);
 
         $response = $this->postJson('/api/v1/shipments', [

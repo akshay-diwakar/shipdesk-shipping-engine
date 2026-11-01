@@ -9,6 +9,8 @@ use App\Models\Shipment;
 use App\Services\Couriers\CourierManager;
 use App\Services\Couriers\DTOs\BookingDTO;
 use App\Services\Pincode\PincodeService;
+use App\Services\Wallet\Exceptions\InsufficientWalletBalanceException;
+use App\Services\Wallet\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -31,14 +33,27 @@ class ShipmentController extends Controller
     }
 
     /**
-     * Book a new shipment with chosen courier, generate AWB, and store shipment + status history.
-     * Design decision: Atomic DB transaction ensures shipment and its audit history are never out of sync.
+     * Book a new shipment with chosen courier, debit wallet, generate AWB, and store shipment + status history.
+     * Design decision: Fast-path balance check rejects unpayable requests with 402 before hitting external carrier APIs,
+     * and atomic DB transaction debits wallet ledger with shipment persistence.
      */
     public function store(
         CreateShipmentRequest $request,
         CourierManager $courierManager,
-        PincodeService $pincodeService
+        PincodeService $pincodeService,
+        WalletService $walletService
     ): JsonResponse {
+        $seller = $request->user();
+        $amount = (float) $request->input('amount');
+
+        // Pre-flight wallet balance check
+        $wallet = $seller->wallet ?? $seller->wallet()->create(['balance' => 0.00]);
+        if ((float) $wallet->balance < $amount) {
+            return response()->json([
+                'message' => 'Insufficient wallet balance. Please recharge your wallet before booking.',
+            ], 402);
+        }
+
         $pickup = (string) $request->input('pickup_pincode');
         $delivery = (string) $request->input('delivery_pincode');
 
@@ -63,33 +78,44 @@ class ShipmentController extends Controller
             deliveryPincode: $delivery,
             weightGrams: $request->getWeightGrams(),
             paymentMode: (string) $request->input('payment_mode'),
-            amount: (float) $request->input('amount'),
+            amount: $amount,
         );
 
         // Book through carrier adapter
         $bookingResult = $adapter->bookShipment($bookingDto);
 
-        // Atomically store shipment and status history
-        $shipment = DB::transaction(function () use ($request, $bookingResult, $bookingDto, $adapter) {
-            $shipment = Shipment::create([
-                'seller_id' => $request->user()->id,
-                'courier' => $bookingResult->courier,
-                'awb' => $bookingResult->awb,
-                'pickup_pincode' => $bookingDto->pickupPincode,
-                'delivery_pincode' => $bookingDto->deliveryPincode,
-                'weight_grams' => $bookingDto->weightGrams,
-                'payment_mode' => $bookingDto->paymentMode,
-                'amount' => $bookingResult->amount > 0 ? $bookingResult->amount : $bookingDto->amount,
-                'status' => $bookingResult->status,
-            ]);
+        $finalAmount = $bookingResult->amount > 0 ? $bookingResult->amount : $bookingDto->amount;
 
-            $shipment->statusHistories()->create([
-                'status' => $bookingResult->status,
-                'note' => "Booked via {$adapter->getDisplayName()} (AWB: {$bookingResult->awb})",
-            ]);
+        try {
+            // Atomically debit wallet and store shipment + status history
+            $shipment = DB::transaction(function () use ($seller, $bookingResult, $bookingDto, $finalAmount, $adapter, $walletService) {
+                // Debit wallet via WalletService (stubbed with concurrency lock TODO)
+                $walletService->debit($seller, $finalAmount, $bookingResult->awb);
 
-            return $shipment;
-        });
+                $shipment = Shipment::create([
+                    'seller_id' => $seller->id,
+                    'courier' => $bookingResult->courier,
+                    'awb' => $bookingResult->awb,
+                    'pickup_pincode' => $bookingDto->pickupPincode,
+                    'delivery_pincode' => $bookingDto->deliveryPincode,
+                    'weight_grams' => $bookingDto->weightGrams,
+                    'payment_mode' => $bookingDto->paymentMode,
+                    'amount' => $finalAmount,
+                    'status' => $bookingResult->status,
+                ]);
+
+                $shipment->statusHistories()->create([
+                    'status' => $bookingResult->status,
+                    'note' => "Booked via {$adapter->getDisplayName()} (AWB: {$bookingResult->awb})",
+                ]);
+
+                return $shipment;
+            });
+        } catch (InsufficientWalletBalanceException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 402);
+        }
 
         $shipment->load('statusHistories');
 
