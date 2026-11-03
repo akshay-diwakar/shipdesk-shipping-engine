@@ -36,7 +36,11 @@ class CourierBAdapter extends BaseCourierAdapter
 
     public function parseRateResponse(array $response): CourierRateDTO
     {
-        $totalAmount = (float) ($response['pricing']['total_amount'] ?? 0.0);
+        if (! isset($response['pricing']['total_amount']) || ! is_numeric($response['pricing']['total_amount'])) {
+            throw new \InvalidArgumentException('Malformed response: missing or non-numeric pricing.total_amount.');
+        }
+
+        $totalAmount = (float) $response['pricing']['total_amount'];
         $etaDays = (int) ($response['transit_time_days'] ?? 4);
 
         return new CourierRateDTO(

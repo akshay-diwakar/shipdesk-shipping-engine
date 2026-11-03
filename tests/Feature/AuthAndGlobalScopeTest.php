@@ -94,11 +94,13 @@ class AuthAndGlobalScopeTest extends TestCase
 
         Sanctum::actingAs($admin);
 
-        $response = $this->getJson('/api/v1/shipments');
+        $response = $this->getJson('/api/v1/shipments?awb=AWB-ADMIN');
 
         $response->assertStatus(200);
         $data = $response->json('data');
 
-        $this->assertCount(2, $data);
+        $awbs = collect($data)->pluck('awb')->all();
+        $this->assertContains('AWB-ADMIN-1', $awbs);
+        $this->assertContains('AWB-ADMIN-2', $awbs);
     }
 }

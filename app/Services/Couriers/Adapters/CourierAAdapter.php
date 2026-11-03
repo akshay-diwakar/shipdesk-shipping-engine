@@ -36,10 +36,14 @@ class CourierAAdapter extends BaseCourierAdapter
 
     public function parseRateResponse(array $response): CourierRateDTO
     {
+        if (! isset($response['total_charge']) || ! is_numeric($response['total_charge'])) {
+            throw new \InvalidArgumentException('Malformed response: missing or non-numeric total_charge.');
+        }
+
         return new CourierRateDTO(
             courier: $this->getIdentifier(),
             courierName: $this->getDisplayName(),
-            rate: (float) ($response['total_charge'] ?? 0.0),
+            rate: (float) $response['total_charge'],
             estimatedDays: (int) ($response['eta_days'] ?? 3),
             serviceType: (string) ($response['service_tier'] ?? 'Standard Express'),
         );

@@ -36,7 +36,11 @@ class CourierCAdapter extends BaseCourierAdapter
 
     public function parseRateResponse(array $response): CourierRateDTO
     {
-        $cost = (float) ($response['quote']['cost'] ?? 0.0);
+        if (! isset($response['quote']['cost']) || ! is_numeric($response['quote']['cost'])) {
+            throw new \InvalidArgumentException('Malformed response: missing or non-numeric quote.cost.');
+        }
+
+        $cost = (float) $response['quote']['cost'];
         $etaDays = (int) ($response['expected_delivery_days'] ?? 2);
 
         return new CourierRateDTO(
