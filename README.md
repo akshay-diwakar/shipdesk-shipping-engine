@@ -1,66 +1,142 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ShipDesk — Multi-Carrier Shipping API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+ShipDesk is a high-performance multi-carrier shipping API for online sellers built with **Laravel 12**, **MySQL**, **Redis** (`predis`), and **Sanctum**.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 1. System Architecture
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+```
+                                      +-------------------------------+
+                                      |         Client / Web          |
+                                      +---------------+---------------+
+                                                      |
+                                           REST API (Sanctum Auth)
+                                                      |
+                                                      v
+                                        +----------------------------+
+                                        |   Laravel 12 API Gateway   |
+                                        +--------------+-------------+
+                                                       |
+                       +-------------------------------+-------------------------------+
+                       |                               |                               |
+                       v                               v                               v
+           +-----------------------+       +-----------------------+       +-----------------------+
+           |    Wallet Service     |       |    Rate Aggregator    |       |   Shipment Service    |
+           |   (Ledger & Debit)    |       |  (Parallel Http::pool)|       | (Atomic Transactions) |
+           +-----------+-----------+       +-----------+-----------+       +-----------+-----------+
+                       |                               |                               |
+        +--------------+                               v                               v
+        |                              +---------------+---------------+       +---------------+
+        v                              |               |               |       | MySQL DB      |
+ +--------------+                      v               v               v       | - shipments   |
+ | Redis Cache  |                 [Courier A]     [Courier B]     [Courier C]  | - histories   |
+ | - 24h Pincode|                      |               |               |       | - wallets     |
+ | - 5m Dash    |                      +---------------+---------------+       | - logs        |
+ | - 60s Rates  |                                      |                       +---------------+
+ | - RateLimit  |                                      v
+ +--------------+                           +---------------------+
+                                            |  courier_api_logs   |
+                                            +---------------------+
+```
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Key Architectural Highlights
+1. **Multi-Carrier Abstraction**: Heterogeneous courier response structures are mapped into canonical Data Transfer Objects (`RateCalculationDTO`, `CourierRateDTO`, `BookingDTO`, `CourierBookingResultDTO`) via `CourierInterface`.
+2. **Parallel Rate Fetching**: `Http::pool` dispatches concurrent rate requests across Couriers A, B, and C. Results are merged and sorted by price ascending with partial failures isolated as warning notices.
+3. **Resilience & Auditing**: Automatic timeout handling, exponential retry backoff on HTTP 5xx errors, and complete audit logging of all upstream requests/responses in `courier_api_logs`.
+4. **Pincode Lookup with Graceful Fallback**: External postal validation with 24-hour Redis caching and regex format fallback preventing checkout disruption.
+5. **Multi-Tenant Global Scoping**: Sellers are strictly scoped to their own shipments using `SellerShipmentScope`; admins retain platform-wide unscoped access.
+6. **Prepaid Wallet Architecture**: Sellers have dedicated wallets with double-entry style audit ledger (`wallet_transactions`). Shipments require sufficient balance (HTTP 402 rejection on shortfall).
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## 2. Environment Setup
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+### Prerequisites
+- PHP 8.2+
+- MySQL 8.0+ / MariaDB
+- Redis / Memurai running on `127.0.0.1:6379`
+- Composer
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### Installation
+```bash
+# Install PHP dependencies
+composer install
 
-## Laravel Sponsors
+# Configure environment
+cp .env.example .env
+php artisan key:generate
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+# Run Database Migrations
+php artisan migrate
 
-### Premium Partners
+# Seed Initial Data (1 Admin, 20 Sellers, 100k Shipments + Histories)
+php artisan db:seed --class=ShipmentSeeder
+```
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+---
 
-## Contributing
+## 3. API Endpoints
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Authentication
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `POST` | `/api/v1/auth/register` | Register new seller or admin (auto-creates seller wallet) | Public |
+| `POST` | `/api/v1/auth/login` | Authenticate credentials and issue Sanctum bearer token | Public |
+| `GET` | `/api/v1/auth/me` | Fetch authenticated user profile | Authenticated |
+| `POST` | `/api/v1/auth/logout` | Revoke current access token | Authenticated |
 
-## Code of Conduct
+### Rates & Couriers
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `GET` | `/api/v1/rates` | Parallel courier rates comparison sorted by price (throttled by Redis) | Public / Auth |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### Shipments
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `GET` | `/api/v1/shipments` | Filtered cursor-paginated shipments (`status`, `from`, `to`, `awb`) | Authenticated (Scoped) |
+| `POST` | `/api/v1/shipments` | Book shipment via courier, debit wallet, record status history | Authenticated (Seller) |
+| `GET` | `/api/v1/shipments/{id}` | View single shipment and complete status transition audit trail | Authenticated (Scoped) |
 
-## Security Vulnerabilities
+### Wallet & Payments
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `GET` | `/api/v1/wallet` | View current balance and paginated transaction ledger | Authenticated (Seller) |
+| `POST` | `/api/v1/wallet/recharge` | Razorpay order initiation *(TODO Stub)* | Authenticated (Seller) |
+| `POST` | `/api/v1/wallet/verify` | Razorpay payment signature verification *(TODO Stub)* | Authenticated (Seller) |
+| `POST` | `/api/webhooks/razorpay` | Razorpay webhook event processor *(TODO Stub)* | Webhook Secret |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Dashboard & Administration
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `GET` | `/api/v1/dashboard` | 30-day status counts and daily revenue (cached in Redis for 5 min) | Authenticated |
+| `GET` | `/api/v1/admin/sellers` | Paginated seller roster with wallet balances | Admin Only |
 
-## License
+### Documentation & Postman
+- **Interactive Scribe Docs**: `http://localhost/docs`
+- **Postman Collection**: `shipdesk.postman_collection.json` (import directly into Postman)
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+## 4. Benchmark Performance Table
+
+Use this table to record and compare query response times with and without the composite index `shipments(seller_id, status, created_at)`.
+
+| Test Scenario | Volume | Without Index (Latency) | With Composite Index (Latency) | Notes |
+|---|---|---|---|---|
+| `GET /api/v1/shipments` (Seller - 1st Page) | 100,000 | | | Cursor pagination baseline |
+| `GET /api/v1/shipments?status=delivered` | 100,000 | | | Filter by status |
+| `GET /api/v1/shipments?from=...&to=...` | 100,000 | | | 30-day date range scan |
+| `GET /api/v1/shipments?status=delivered&from=...` | 100,000 | | | Multi-column filter |
+| `GET /api/v1/dashboard` (Seller Cache Miss) | 100,000 | | | Aggregations & Group By |
+| `GET /api/v1/dashboard` (Admin Cache Miss) | 100,000 | | | Platform-wide aggregation |
+
+---
+
+## 5. Automated Tests
+
+Run the Pest and PHPUnit test suite:
+```bash
+php ./vendor/bin/pest
+```
+All 42 tests covering courier simulations, error fallbacks, wallet balances, RBAC scopes, and cursor pagination pass with 100% assertions.
