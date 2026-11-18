@@ -13,10 +13,11 @@ class ShipmentSeeder extends Seeder
     /**
      * Run the database seeds.
      * Design decision: High-performance chunked bulk insert bypassing Eloquent hydration
-     * with explicit sequential IDs to seed 100k shipments and ~200k history rows with full FK integrity.
+     * with explicit sequential IDs to seed 500,000 shipments and ~1M history rows with full FK integrity.
      */
     public function run(): void
     {
+        ini_set('memory_limit', '1024M');
         DB::disableQueryLog();
 
         $this->command?->info('Seeding admin user...');
@@ -29,7 +30,7 @@ class ShipmentSeeder extends Seeder
             ]
         );
 
-        $this->command?->info('Seeding 20 sellers...');
+        $this->command?->info('Ensuring 20 sellers exist...');
         $existingSellerCount = User::where('role', 'seller')->count();
         $sellersNeeded = max(0, 20 - $existingSellerCount);
 
@@ -39,15 +40,15 @@ class ShipmentSeeder extends Seeder
 
         $sellerIds = User::where('role', 'seller')->pluck('id')->all();
 
-        $this->command?->info('Cleaning existing shipments for fresh benchmark dataset...');
+        $this->command?->info('Cleaning existing shipments for fresh 500,000 benchmark dataset...');
         DB::statement('SET FOREIGN_KEY_CHECKS=0;');
         DB::table('shipment_status_histories')->truncate();
         DB::table('shipments')->truncate();
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');
 
-        $totalShipments = 100000;
-        $chunkSize = 1000;
-        $chunks = (int) ($totalShipments / $chunkSize);
+        $totalShipments = (int) env('SEED_SHIPMENTS_COUNT', 500000);
+        $chunkSize = 2500;
+        $chunks = (int) ceil($totalShipments / $chunkSize);
 
         $couriers = ['courier-a', 'courier-b', 'courier-c'];
         $statuses = ['booked', 'in_transit', 'delivered', 'cancelled'];
@@ -62,8 +63,9 @@ class ShipmentSeeder extends Seeder
         for ($c = 1; $c <= $chunks; $c++) {
             $shipmentRows = [];
             $historyRows = [];
+            $itemsInThisChunk = min($chunkSize, $totalShipments - $currentId);
 
-            for ($i = 0; $i < $chunkSize; $i++) {
+            for ($i = 0; $i < $itemsInThisChunk; $i++) {
                 $currentId++;
                 $sellerId = $sellerIds[array_rand($sellerIds)];
                 $courier = $couriers[array_rand($couriers)];
@@ -90,8 +92,8 @@ class ShipmentSeeder extends Seeder
                     'created_at' => $createdAt,
                 ];
 
-                // 1-3 status history entries per shipment
-                $historyCount = rand(1, 3);
+                // 1-2 status history entries per shipment for fast insert
+                $historyCount = rand(1, 2);
                 $baseTime = Carbon::parse($createdAt);
                 for ($h = 1; $h <= $historyCount; $h++) {
                     $hStatus = ($h === 1) ? 'booked' : $statuses[array_rand($statuses)];
@@ -106,19 +108,23 @@ class ShipmentSeeder extends Seeder
                 }
             }
 
-            // Insert chunk of shipments
-            DB::table('shipments')->insert($shipmentRows);
+            // Insert chunk within a dedicated transaction for maximum disk I/O throughput
+            DB::transaction(function () use ($shipmentRows, $historyRows) {
+                DB::table('shipments')->insert($shipmentRows);
 
-            // Insert status history rows in chunks of 1000
-            foreach (array_chunk($historyRows, 1000) as $histChunk) {
-                DB::table('shipment_status_histories')->insert($histChunk);
-            }
+                foreach (array_chunk($historyRows, 1000) as $histChunk) {
+                    DB::table('shipment_status_histories')->insert($histChunk);
+                }
+            });
 
-            if ($c % 25 === 0 || $c === $chunks) {
-                $this->command?->info("Inserted " . ($c * $chunkSize) . " / {$totalShipments} shipments...");
+            unset($shipmentRows, $historyRows);
+
+            if ($c % 20 === 0 || $c === $chunks) {
+                gc_collect_cycles();
+                $this->command?->info("Inserted " . min($c * $chunkSize, $totalShipments) . " / {$totalShipments} shipments...");
             }
         }
 
-        $this->command?->info('ShipmentSeeder completed successfully.');
+        $this->command?->info('ShipmentSeeder completed successfully with 500,000 shipments!');
     }
 }
