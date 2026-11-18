@@ -72,7 +72,7 @@
                 </li>
                                     <ul id="tocify-subheader-endpoints" class="tocify-subheader">
                                                     <li class="tocify-item level-2" data-unique="endpoints-POSTapi-webhooks-razorpay">
-                                <a href="#endpoints-POSTapi-webhooks-razorpay">Handle incoming Razorpay webhook events.</a>
+                                <a href="#endpoints-POSTapi-webhooks-razorpay">Handle incoming Razorpay webhook events with signature verification and idempotency.</a>
                             </li>
                                                                                 <li class="tocify-item level-2" data-unique="endpoints-POSTapi-v1-auth-register">
                                 <a href="#endpoints-POSTapi-v1-auth-register">Register a new user (admin or seller).</a>
@@ -124,7 +124,7 @@
     </ul>
 
     <ul class="toc-footer" id="last-updated">
-        <li>Last updated: November 3, 2026</li>
+        <li>Last updated: November 18, 2026</li>
     </ul>
 </div>
 
@@ -147,12 +147,12 @@ You can switch the language used with the tabs at the top right (or from the nav
 
     
 
-                                <h2 id="endpoints-POSTapi-webhooks-razorpay">Handle incoming Razorpay webhook events.</h2>
+                                <h2 id="endpoints-POSTapi-webhooks-razorpay">Handle incoming Razorpay webhook events with signature verification and idempotency.</h2>
 
 <p>
 </p>
 
-<p>Design decision: Scaffolded with idempotency checks against webhook_events table.</p>
+<p>Design decision: Webhook events are deduplicated via webhook_events table, ensuring retries never double credit.</p>
 
 <span id="example-requests-POSTapi-webhooks-razorpay">
 <blockquote>Example request:</blockquote>
@@ -278,7 +278,7 @@ You can check the Dev Tools console for debugging information.</code></pre>
     \"name\": \"vmqeopfuudtdsufvyvddq\",
     \"email\": \"kunde.eloisa@example.com\",
     \"password\": \"4[*UyPJ\\\"}6\",
-    \"role\": \"admin\"
+    \"role\": \"seller\"
 }"
 </code></pre></div>
 
@@ -297,7 +297,7 @@ let body = {
     "name": "vmqeopfuudtdsufvyvddq",
     "email": "kunde.eloisa@example.com",
     "password": "4[*UyPJ\"}6",
-    "role": "admin"
+    "role": "seller"
 };
 
 fetch(url, {
@@ -425,10 +425,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="text" style="display: none"
                               name="role"                data-endpoint="POSTapi-v1-auth-register"
-               value="admin"
+               value="seller"
                data-component="body">
     <br>
-<p>Example: <code>admin</code></p>
+<p>Example: <code>seller</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>admin</code></li> <li><code>seller</code></li></ul>
         </div>
@@ -1181,8 +1181,8 @@ Global scope restricts sellers to their own shipments while admin can view all.<
     --header "Accept: application/json" \
     --data "{
     \"status\": \"delivered\",
-    \"from\": \"2026-11-03T02:50:48\",
-    \"to\": \"2026-11-03T02:50:48\",
+    \"from\": \"2026-11-18T19:06:31\",
+    \"to\": \"2026-11-18T19:06:31\",
     \"awb\": \"vmqeopfuudtdsufvyvddq\",
     \"per_page\": 1,
     \"cursor\": \"consequatur\"
@@ -1202,8 +1202,8 @@ const headers = {
 
 let body = {
     "status": "delivered",
-    "from": "2026-11-03T02:50:48",
-    "to": "2026-11-03T02:50:48",
+    "from": "2026-11-18T19:06:31",
+    "to": "2026-11-18T19:06:31",
     "awb": "vmqeopfuudtdsufvyvddq",
     "per_page": 1,
     "cursor": "consequatur"
@@ -1328,10 +1328,10 @@ Must be one of:
  &nbsp;
                 <input type="text" style="display: none"
                               name="from"                data-endpoint="GETapi-v1-shipments"
-               value="2026-11-03T02:50:48"
+               value="2026-11-18T19:06:31"
                data-component="body">
     <br>
-<p>Must be a valid date. Example: <code>2026-11-03T02:50:48</code></p>
+<p>Must be a valid date. Example: <code>2026-11-18T19:06:31</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>to</code></b>&nbsp;&nbsp;
@@ -1340,10 +1340,10 @@ Must be one of:
  &nbsp;
                 <input type="text" style="display: none"
                               name="to"                data-endpoint="GETapi-v1-shipments"
-               value="2026-11-03T02:50:48"
+               value="2026-11-18T19:06:31"
                data-component="body">
     <br>
-<p>Must be a valid date. Example: <code>2026-11-03T02:50:48</code></p>
+<p>Must be a valid date. Example: <code>2026-11-18T19:06:31</code></p>
         </div>
                 <div style=" padding-left: 28px;  clear: unset;">
             <b style="line-height: 2;"><code>awb</code></b>&nbsp;&nbsp;
@@ -1406,7 +1406,7 @@ and atomic DB transaction debits wallet ledger with shipment persistence.</p>
     \"delivery_pincode\": \"consequatur\",
     \"weight\": 45,
     \"weight_grams\": 56,
-    \"payment_mode\": \"cod\",
+    \"payment_mode\": \"prepaid\",
     \"amount\": 16
 }"
 </code></pre></div>
@@ -1428,7 +1428,7 @@ let body = {
     "delivery_pincode": "consequatur",
     "weight": 45,
     "weight_grams": 56,
-    "payment_mode": "cod",
+    "payment_mode": "prepaid",
     "amount": 16
 };
 
@@ -1583,10 +1583,10 @@ Must be one of:
  &nbsp;
                 <input type="text" style="display: none"
                               name="payment_mode"                data-endpoint="POSTapi-v1-shipments"
-               value="cod"
+               value="prepaid"
                data-component="body">
     <br>
-<p>Example: <code>cod</code></p>
+<p>Example: <code>prepaid</code></p>
 Must be one of:
 <ul style="list-style-type: square;"><li><code>cod</code></li> <li><code>prepaid</code></li></ul>
         </div>
@@ -1886,7 +1886,11 @@ You can check the Dev Tools console for debugging information.</code></pre>
     <pre><code class="language-bash">curl --request POST \
     "http://localhost/api/v1/wallet/recharge" \
     --header "Content-Type: application/json" \
-    --header "Accept: application/json"</code></pre></div>
+    --header "Accept: application/json" \
+    --data "{
+    \"amount\": 75
+}"
+</code></pre></div>
 
 
 <div class="javascript-example">
@@ -1899,10 +1903,14 @@ const headers = {
     "Accept": "application/json",
 };
 
+let body = {
+    "amount": 75
+};
 
 fetch(url, {
     method: "POST",
     headers,
+    body: JSON.stringify(body),
 }).then(response =&gt; response.json());</code></pre></div>
 
 </span>
@@ -1980,7 +1988,20 @@ You can check the Dev Tools console for debugging information.</code></pre>
     <br>
 <p>Example: <code>application/json</code></p>
             </div>
-                        </form>
+                                <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
+        <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>amount</code></b>&nbsp;&nbsp;
+<small>number</small>&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="amount"                data-endpoint="POSTapi-v1-wallet-recharge"
+               value="75"
+               data-component="body">
+    <br>
+<p>Must be at least 10. Example: <code>75</code></p>
+        </div>
+        </form>
 
                     <h2 id="endpoints-POSTapi-v1-wallet-verify">Verify payment signature and credit wallet balance.</h2>
 
@@ -1997,7 +2018,14 @@ You can check the Dev Tools console for debugging information.</code></pre>
     <pre><code class="language-bash">curl --request POST \
     "http://localhost/api/v1/wallet/verify" \
     --header "Content-Type: application/json" \
-    --header "Accept: application/json"</code></pre></div>
+    --header "Accept: application/json" \
+    --data "{
+    \"razorpay_order_id\": \"consequatur\",
+    \"razorpay_payment_id\": \"consequatur\",
+    \"razorpay_signature\": \"consequatur\",
+    \"amount\": 45
+}"
+</code></pre></div>
 
 
 <div class="javascript-example">
@@ -2010,10 +2038,17 @@ const headers = {
     "Accept": "application/json",
 };
 
+let body = {
+    "razorpay_order_id": "consequatur",
+    "razorpay_payment_id": "consequatur",
+    "razorpay_signature": "consequatur",
+    "amount": 45
+};
 
 fetch(url, {
     method: "POST",
     headers,
+    body: JSON.stringify(body),
 }).then(response =&gt; response.json());</code></pre></div>
 
 </span>
@@ -2091,7 +2126,56 @@ You can check the Dev Tools console for debugging information.</code></pre>
     <br>
 <p>Example: <code>application/json</code></p>
             </div>
-                        </form>
+                                <h4 class="fancy-heading-panel"><b>Body Parameters</b></h4>
+        <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>razorpay_order_id</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="razorpay_order_id"                data-endpoint="POSTapi-v1-wallet-verify"
+               value="consequatur"
+               data-component="body">
+    <br>
+<p>Example: <code>consequatur</code></p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>razorpay_payment_id</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="razorpay_payment_id"                data-endpoint="POSTapi-v1-wallet-verify"
+               value="consequatur"
+               data-component="body">
+    <br>
+<p>Example: <code>consequatur</code></p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>razorpay_signature</code></b>&nbsp;&nbsp;
+<small>string</small>&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="text" style="display: none"
+                              name="razorpay_signature"                data-endpoint="POSTapi-v1-wallet-verify"
+               value="consequatur"
+               data-component="body">
+    <br>
+<p>Example: <code>consequatur</code></p>
+        </div>
+                <div style=" padding-left: 28px;  clear: unset;">
+            <b style="line-height: 2;"><code>amount</code></b>&nbsp;&nbsp;
+<small>number</small>&nbsp;
+ &nbsp;
+ &nbsp;
+                <input type="number" style="display: none"
+               step="any"               name="amount"                data-endpoint="POSTapi-v1-wallet-verify"
+               value="45"
+               data-component="body">
+    <br>
+<p>Must be at least 1. Example: <code>45</code></p>
+        </div>
+        </form>
 
                     <h2 id="endpoints-GETapi-v1-admin-sellers">List all sellers with their current wallet balances.</h2>
 

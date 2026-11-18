@@ -10,7 +10,7 @@
     ],
     "info": {
         "name": "Laravel API Documentation",
-        "_postman_id": "d92331d6-0d91-4b25-b30d-f6f3ffd5d35d",
+        "_postman_id": "d66bba6c-310a-4844-a4cb-2907955f4f70",
         "description": "",
         "schema": "https:\/\/schema.getpostman.com\/json\/collection\/v2.1.0\/collection.json"
     },
@@ -20,7 +20,7 @@
             "description": "",
             "item": [
                 {
-                    "name": "Handle incoming Razorpay webhook events.",
+                    "name": "Handle incoming Razorpay webhook events with signature verification and idempotency.",
                     "request": {
                         "url": {
                             "host": "{{baseUrl}}",
@@ -40,7 +40,7 @@
                             }
                         ],
                         "body": null,
-                        "description": "Design decision: Scaffolded with idempotency checks against webhook_events table.",
+                        "description": "Design decision: Webhook events are deduplicated via webhook_events table, ensuring retries never double credit.",
                         "auth": {
                             "type": "noauth"
                         }
@@ -69,7 +69,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"name\":\"vmqeopfuudtdsufvyvddq\",\"email\":\"kunde.eloisa@example.com\",\"password\":\"4[*UyPJ\\\"}6\",\"role\":\"admin\"}"
+                            "raw": "{\"name\":\"vmqeopfuudtdsufvyvddq\",\"email\":\"kunde.eloisa@example.com\",\"password\":\"4[*UyPJ\\\"}6\",\"role\":\"seller\"}"
                         },
                         "description": "Design decision: Token is immediately issued upon registration to streamline client onboarding.",
                         "auth": {
@@ -314,7 +314,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"status\":\"delivered\",\"from\":\"2026-11-03T02:50:48\",\"to\":\"2026-11-03T02:50:48\",\"awb\":\"vmqeopfuudtdsufvyvddq\",\"per_page\":1,\"cursor\":\"consequatur\"}"
+                            "raw": "{\"status\":\"delivered\",\"from\":\"2026-11-18T19:06:31\",\"to\":\"2026-11-18T19:06:31\",\"awb\":\"vmqeopfuudtdsufvyvddq\",\"per_page\":1,\"cursor\":\"consequatur\"}"
                         },
                         "description": "Design decision: Cursor pagination avoids costly offset queries over large 100k+ dataset.\nGlobal scope restricts sellers to their own shipments while admin can view all.",
                         "auth": {
@@ -365,7 +365,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\"courier\":\"courier-b\",\"pickup_pincode\":\"consequatur\",\"delivery_pincode\":\"consequatur\",\"weight\":45,\"weight_grams\":56,\"payment_mode\":\"cod\",\"amount\":16}"
+                            "raw": "{\"courier\":\"courier-b\",\"pickup_pincode\":\"consequatur\",\"delivery_pincode\":\"consequatur\",\"weight\":45,\"weight_grams\":56,\"payment_mode\":\"prepaid\",\"amount\":16}"
                         },
                         "description": "Design decision: Fast-path balance check rejects unpayable requests with 402 before hitting external carrier APIs,\nand atomic DB transaction debits wallet ledger with shipment persistence.",
                         "auth": {
@@ -498,7 +498,10 @@
                                 "value": "application\/json"
                             }
                         ],
-                        "body": null,
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"amount\":75}"
+                        },
                         "description": "",
                         "auth": {
                             "type": "noauth"
@@ -526,7 +529,10 @@
                                 "value": "application\/json"
                             }
                         ],
-                        "body": null,
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"razorpay_order_id\":\"consequatur\",\"razorpay_payment_id\":\"consequatur\",\"razorpay_signature\":\"consequatur\",\"amount\":45}"
+                        },
                         "description": "",
                         "auth": {
                             "type": "noauth"

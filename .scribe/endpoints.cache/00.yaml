@@ -14,8 +14,8 @@ endpoints:
       groupDescription: ''
       subgroup: ''
       subgroupDescription: ''
-      title: 'Handle incoming Razorpay webhook events.'
-      description: 'Design decision: Scaffolded with idempotency checks against webhook_events table.'
+      title: 'Handle incoming Razorpay webhook events with signature verification and idempotency.'
+      description: 'Design decision: Webhook events are deduplicated via webhook_events table, ensuring retries never double credit.'
       authenticated: false
       deprecated: false
     headers:
@@ -95,7 +95,7 @@ endpoints:
         name: role
         description: ''
         required: false
-        example: admin
+        example: seller
         type: string
         enumValues:
           - admin
@@ -107,7 +107,7 @@ endpoints:
       name: vmqeopfuudtdsufvyvddq
       email: kunde.eloisa@example.com
       password: '4[*UyPJ"}6'
-      role: admin
+      role: seller
     fileParameters: []
     responses: []
     responseFields: []
@@ -432,7 +432,7 @@ endpoints:
         name: from
         description: 'Must be a valid date.'
         required: false
-        example: '2026-11-03T02:50:48'
+        example: '2026-11-18T19:06:31'
         type: string
         enumValues: []
         exampleWasSpecified: false
@@ -443,7 +443,7 @@ endpoints:
         name: to
         description: 'Must be a valid date.'
         required: false
-        example: '2026-11-03T02:50:48'
+        example: '2026-11-18T19:06:31'
         type: string
         enumValues: []
         exampleWasSpecified: false
@@ -484,8 +484,8 @@ endpoints:
         deprecated: false
     cleanBodyParameters:
       status: delivered
-      from: '2026-11-03T02:50:48'
-      to: '2026-11-03T02:50:48'
+      from: '2026-11-18T19:06:31'
+      to: '2026-11-18T19:06:31'
       awb: vmqeopfuudtdsufvyvddq
       per_page: 1
       cursor: consequatur
@@ -593,7 +593,7 @@ endpoints:
         name: payment_mode
         description: ''
         required: true
-        example: cod
+        example: prepaid
         type: string
         enumValues:
           - cod
@@ -618,7 +618,7 @@ endpoints:
       delivery_pincode: consequatur
       weight: 45
       weight_grams: 56
-      payment_mode: cod
+      payment_mode: prepaid
       amount: 16
     fileParameters: []
     responses: []
@@ -741,8 +741,20 @@ endpoints:
     cleanUrlParameters: []
     queryParameters: []
     cleanQueryParameters: []
-    bodyParameters: []
-    cleanBodyParameters: []
+    bodyParameters:
+      amount:
+        custom: []
+        name: amount
+        description: 'Must be at least 10.'
+        required: true
+        example: 75
+        type: number
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      amount: 75
     fileParameters: []
     responses: []
     responseFields: []
@@ -772,8 +784,56 @@ endpoints:
     cleanUrlParameters: []
     queryParameters: []
     cleanQueryParameters: []
-    bodyParameters: []
-    cleanBodyParameters: []
+    bodyParameters:
+      razorpay_order_id:
+        custom: []
+        name: razorpay_order_id
+        description: ''
+        required: true
+        example: consequatur
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      razorpay_payment_id:
+        custom: []
+        name: razorpay_payment_id
+        description: ''
+        required: true
+        example: consequatur
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      razorpay_signature:
+        custom: []
+        name: razorpay_signature
+        description: ''
+        required: true
+        example: consequatur
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      amount:
+        custom: []
+        name: amount
+        description: 'Must be at least 1.'
+        required: true
+        example: 45
+        type: number
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      razorpay_order_id: consequatur
+      razorpay_payment_id: consequatur
+      razorpay_signature: consequatur
+      amount: 45
     fileParameters: []
     responses: []
     responseFields: []
