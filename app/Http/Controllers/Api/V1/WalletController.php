@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\WalletTransactionResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Razorpay\Api\Api;
 
 class WalletController extends Controller
 {
@@ -33,15 +35,33 @@ class WalletController extends Controller
      */
     public function recharge(Request $request): JsonResponse
     {
-        // TODO: Implement Razorpay order creation for wallet recharge
-        // 1. Validate request payload: amount (min recharge amount, e.g., INR 100)
-        // 2. Call Razorpay API to generate an order (amount in paise, currency INR, receipt id)
-        // 3. Return order_id, currency, and amount for frontend Razorpay checkout popup
+        $request->validate([
+            'amount' => ['required', 'numeric', 'min:10'],
+        ]);
+
+        $keyId = config('services.razorpay.key') ?? env('RAZORPAY_KEY_ID');
+        $keySecret = config('services.razorpay.secret') ?? env('RAZORPAY_KEY_SECRET');
+
+        $api = new Api($keyId, $keySecret);
+
+        $amountInPaise = (int) round($request->input('amount') * 100);
+
+        $order = $api->order->create([
+            'receipt' => 'rcpt_w_' . $request->user()->id . '_' . time(),
+            'amount' => $amountInPaise,
+            'currency' => 'INR',
+            'notes' => [
+                'seller_id' => (string) $request->user()->id,
+                'email' => $request->user()->email,
+            ],
+        ]);
 
         return response()->json([
-            'status' => 'pending_implementation',
-            'message' => 'TODO: Implement Razorpay order creation for wallet recharge',
-        ], 501);
+            'order_id' => $order['id'],
+            'amount' => (float) $request->input('amount'),
+            'currency' => 'INR',
+            'key_id' => $keyId,
+        ], 201);
     }
 
     /**
@@ -49,16 +69,57 @@ class WalletController extends Controller
      */
     public function verify(Request $request): JsonResponse
     {
-        // TODO: Implement Razorpay payment signature verification and wallet credit
-        // 1. Validate razorpay_payment_id, razorpay_order_id, razorpay_signature
-        // 2. Compute HMAC SHA256 signature using razorpay_key_secret and verify against razorpay_signature
-        // 3. Check for idempotency to avoid double crediting
-        // 4. In a DB transaction with lock, increment wallet balance and insert a 'credit' row in wallet_transactions
-        // 5. Return updated balance and transaction reference
+        $request->validate([
+            'razorpay_order_id' => ['required', 'string'],
+            'razorpay_payment_id' => ['required', 'string'],
+            'razorpay_signature' => ['required', 'string'],
+            'amount' => ['required', 'numeric', 'min:1'],
+        ]);
+
+        $orderId = (string) $request->input('razorpay_order_id');
+        $paymentId = (string) $request->input('razorpay_payment_id');
+        $signature = (string) $request->input('razorpay_signature');
+        $amount = (float) $request->input('amount');
+
+        $secret = (string) (config('services.razorpay.secret') ?? env('RAZORPAY_KEY_SECRET'));
+
+        // Cryptographic HMAC-SHA256 signature verification
+        $expectedSignature = hash_hmac('sha256', $orderId . '|' . $paymentId, $secret);
+
+        if (! hash_equals($expectedSignature, $signature)) {
+            return response()->json([
+                'message' => 'Invalid payment signature. Verification failed.',
+            ], 400);
+        }
+
+        $user = $request->user();
+
+        // Atomically update wallet balance and write ledger credit
+        $newBalance = DB::transaction(function () use ($user, $amount, $paymentId) {
+            $wallet = $user->wallet()->lockForUpdate()->first()
+                ?? $user->wallet()->create(['balance' => 0.00]);
+
+            // Idempotency: prevent double crediting if this payment was already recorded
+            if ($wallet->transactions()->where('reference', $paymentId)->exists()) {
+                return (float) $wallet->balance;
+            }
+
+            $updatedBalance = round((float) $wallet->balance + $amount, 2);
+            $wallet->update(['balance' => $updatedBalance]);
+
+            $wallet->transactions()->create([
+                'type' => 'credit',
+                'amount' => $amount,
+                'reference' => $paymentId,
+                'balance_after' => $updatedBalance,
+            ]);
+
+            return $updatedBalance;
+        });
 
         return response()->json([
-            'status' => 'pending_implementation',
-            'message' => 'TODO: Implement Razorpay payment verification and wallet credit',
-        ], 501);
+            'message' => 'Payment verified and wallet credited successfully.',
+            'balance' => $newBalance,
+        ]);
     }
 }

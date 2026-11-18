@@ -42,23 +42,74 @@ class WalletEndpointsTest extends TestCase
             ]);
 
         $this->assertEquals(500.00, $response->json('balance'));
-
         $this->assertCount(1, $response->json('transactions.data'));
         $this->assertEquals('INITIAL-CREDIT', $response->json('transactions.data.0.reference'));
     }
 
-    public function test_wallet_recharge_and_verify_stubs_return_todo(): void
+    public function test_wallet_verify_rejects_invalid_signature(): void
     {
         $seller = User::factory()->seller()->create();
         Sanctum::actingAs($seller);
 
-        $rechargeRes = $this->postJson('/api/v1/wallet/recharge', ['amount' => 500]);
-        $rechargeRes->assertStatus(501)
-            ->assertJsonPath('status', 'pending_implementation');
+        $response = $this->postJson('/api/v1/wallet/verify', [
+            'razorpay_order_id' => 'order_test_123',
+            'razorpay_payment_id' => 'pay_test_456',
+            'razorpay_signature' => 'invalid_signature_hash',
+            'amount' => 500,
+        ]);
 
-        $verifyRes = $this->postJson('/api/v1/wallet/verify', ['payment_id' => 'pay_123']);
-        $verifyRes->assertStatus(501)
-            ->assertJsonPath('status', 'pending_implementation');
+        $response->assertStatus(400)
+            ->assertJson(['message' => 'Invalid payment signature. Verification failed.']);
+    }
+
+    public function test_wallet_verify_credits_wallet_on_valid_signature_and_is_idempotent(): void
+    {
+        $seller = User::factory()->seller()->create();
+        Sanctum::actingAs($seller);
+
+        $secret = config('services.razorpay.secret') ?? env('RAZORPAY_KEY_SECRET', 'test_secret');
+        config(['services.razorpay.secret' => $secret]);
+
+        $orderId = 'order_test_' . uniqid();
+        $paymentId = 'pay_test_' . uniqid();
+        $validSignature = hash_hmac('sha256', $orderId . '|' . $paymentId, $secret);
+
+        $response = $this->postJson('/api/v1/wallet/verify', [
+            'razorpay_order_id' => $orderId,
+            'razorpay_payment_id' => $paymentId,
+            'razorpay_signature' => $validSignature,
+            'amount' => 250.00,
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'message' => 'Payment verified and wallet credited successfully.',
+                'balance' => 250.00,
+            ]);
+
+        $this->assertDatabaseHas('wallets', [
+            'seller_id' => $seller->id,
+            'balance' => 250.00,
+        ]);
+
+        $this->assertDatabaseHas('wallet_transactions', [
+            'type' => 'credit',
+            'amount' => 250.00,
+            'reference' => $paymentId,
+            'balance_after' => 250.00,
+        ]);
+
+        // Verify idempotency: Repeating the exact same payment does NOT double-credit
+        $repeatResponse = $this->postJson('/api/v1/wallet/verify', [
+            'razorpay_order_id' => $orderId,
+            'razorpay_payment_id' => $paymentId,
+            'razorpay_signature' => $validSignature,
+            'amount' => 250.00,
+        ]);
+
+        $repeatResponse->assertStatus(200);
+        $this->assertEquals(250.00, $repeatResponse->json('balance'));
+        $this->assertEquals(1, WalletTransaction::where('reference', $paymentId)->count());
     }
 
     public function test_razorpay_webhook_stub_returns_todo(): void
