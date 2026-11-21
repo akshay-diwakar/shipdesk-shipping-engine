@@ -21,6 +21,8 @@ class RatesApiTest extends TestCase
 
     public function test_rates_endpoint_validates_pincodes_via_pincode_service(): void
     {
+        $initialLogs = CourierApiLog::whereIn('courier', ['courier-a', 'courier-b', 'courier-c'])->count();
+
         $this->mock(PincodeService::class, function ($mock) {
             $mock->shouldReceive('isValid')
                 ->with('999999')
@@ -38,6 +40,8 @@ class RatesApiTest extends TestCase
 
     public function test_rates_endpoint_calls_couriers_in_parallel_and_sorts_by_price(): void
     {
+        $initialLogs = CourierApiLog::whereIn('courier', ['courier-a', 'courier-b', 'courier-c'])->count();
+
         $this->mock(PincodeService::class, function ($mock) {
             $mock->shouldReceive('isValid')->andReturn(true);
         });
@@ -87,11 +91,13 @@ class RatesApiTest extends TestCase
         $this->assertEmpty($response->json('warnings'));
 
         // Assert logs were recorded for each courier
-        $this->assertEquals(3, CourierApiLog::whereIn('courier', ['courier-a', 'courier-b', 'courier-c'])->count());
+        $this->assertEquals($initialLogs + 3, CourierApiLog::whereIn('courier', ['courier-a', 'courier-b', 'courier-c'])->count());
     }
 
     public function test_rates_endpoint_returns_partial_results_with_warnings_when_a_courier_fails(): void
     {
+        $initialLogs = CourierApiLog::whereIn('courier', ['courier-a', 'courier-b', 'courier-c'])->count();
+
         $this->mock(PincodeService::class, function ($mock) {
             $mock->shouldReceive('isValid')->andReturn(true);
         });
