@@ -3,8 +3,17 @@
 use App\Http\Controllers\Mock\MockCourierController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return response()->json(['service' => 'ShipDesk Multi-Carrier API']);
+Route::get('/', function (\Illuminate\Http\Request $request) {
+    if ($request->wantsJson()) {
+        return response()->json([
+            'service' => 'ShipDesk Multi-Carrier API',
+            'status' => 'operational',
+            'version' => '1.0.0',
+            'documentation' => url('/docs'),
+        ]);
+    }
+
+    return view('welcome');
 });
 
 // Mock courier endpoints simulating third-party carrier APIs
