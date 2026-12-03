@@ -50,8 +50,13 @@ class WebWalletController extends Controller
         }
 
         $receipt = 'rcpt_w_' . $seller->id . '_' . time();
-        $response = Http::withBasicAuth($keyId, $keySecret)
-            ->post('https://api.razorpay.com/v1/orders', [
+        $http = Http::withBasicAuth($keyId, $keySecret);
+
+        if (empty(ini_get('curl.cainfo')) && file_exists('C:\xampp\php\extras\ssl\cacert.pem')) {
+            $http = $http->withOptions(['verify' => 'C:\xampp\php\extras\ssl\cacert.pem']);
+        }
+
+        $response = $http->post('https://api.razorpay.com/v1/orders', [
                 'amount' => $amountInPaise,
                 'currency' => 'INR',
                 'receipt' => $receipt,

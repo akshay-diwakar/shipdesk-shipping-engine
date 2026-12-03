@@ -18,8 +18,8 @@ beforeEach(function () {
 
 test('courier adapter handles success with Http::fake and logs api audit', function () {
     Http::fake([
-        '*/mock/courier-a/rates' => Http::response([
-            'courier_code' => 'COURIER_A',
+        '*/mock/delhivery/rates' => Http::response([
+            'courier_code' => 'DELHIVERY',
             'total_charge' => 125.00,
             'eta_days' => 3,
             'service_tier' => 'Standard Express',
@@ -27,17 +27,17 @@ test('courier adapter handles success with Http::fake and logs api audit', funct
     ]);
 
     $manager = app(CourierManager::class);
-    $adapter = $manager->getCourier('courier-a');
+    $adapter = $manager->getCourier('delhivery');
 
     $dto = new RateCalculationDTO('110001', '400001', 500, 'prepaid');
     $rate = $adapter->calculateRate($dto);
 
-    expect($rate->courier)->toBe('courier-a')
+    expect($rate->courier)->toBe('delhivery')
         ->and($rate->rate)->toBe(125.00)
         ->and($rate->estimatedDays)->toBe(3);
 
     $this->assertDatabaseHas('courier_api_logs', [
-        'courier' => 'courier-a',
+        'courier' => 'delhivery',
         'status_code' => 200,
         'success' => true,
     ]);
@@ -50,34 +50,34 @@ test('courier aggregator handles malformed json gracefully by issuing warnings',
     });
 
     Http::fake([
-        '*/mock/courier-a/rates' => Http::response('NOT-A-JSON-OR-CORRUPT-PAYLOAD', 200, ['Content-Type' => 'text/html']),
-        '*/mock/courier-b/rates' => Http::response([
-            'carrier' => 'FastTrack-B',
+        '*/mock/delhivery/rates' => Http::response('NOT-A-JSON-OR-CORRUPT-PAYLOAD', 200, ['Content-Type' => 'text/html']),
+        '*/mock/bluedart/rates' => Http::response([
+            'carrier' => 'Blue Dart Express',
             'pricing' => ['total_amount' => 110.00],
             'transit_time_days' => 4,
         ], 200),
-        '*/mock/courier-c/rates' => Http::response(['unexpected' => 'missing_all_required_keys'], 200),
+        '*/mock/dtdc/rates' => Http::response(['unexpected' => 'missing_all_required_keys'], 200),
     ]);
 
     $aggregator = app(RateAggregatorService::class);
     $dto = new RateCalculationDTO('110001', '400001', 500, 'prepaid');
     $result = $aggregator->getRates($dto);
 
-    // FastTrack-B succeeds, malformed couriers yield warnings
+    // BlueDart succeeds, malformed couriers yield warnings
     expect($result['rates'])->toHaveCount(1)
-        ->and($result['rates'][0]['courier'])->toBe('courier-b')
+        ->and($result['rates'][0]['courier'])->toBe('bluedart')
         ->and(count($result['warnings']))->toBeGreaterThanOrEqual(1);
 });
 
 test('courier adapter handles timeout and logs failed audit', function () {
     Http::fake([
-        '*/mock/courier-a/rates' => function () {
+        '*/mock/delhivery/rates' => function () {
             throw new \Illuminate\Http\Client\ConnectionException('Connection timed out');
         },
     ]);
 
     $manager = app(CourierManager::class);
-    $adapter = $manager->getCourier('courier-a');
+    $adapter = $manager->getCourier('delhivery');
 
     $dto = new RateCalculationDTO('110001', '400001', 500, 'prepaid');
 
@@ -85,7 +85,7 @@ test('courier adapter handles timeout and logs failed audit', function () {
         ->toThrow(CourierApiException::class);
 
     $this->assertDatabaseHas('courier_api_logs', [
-        'courier' => 'courier-a',
+        'courier' => 'delhivery',
         'success' => false,
     ]);
 });
@@ -115,7 +115,7 @@ test('shipment booking rejects with 402 when seller has insufficient balance', f
     });
 
     $response = $this->postJson('/api/v1/shipments', [
-        'courier' => 'courier-a',
+        'courier' => 'delhivery',
         'pickup_pincode' => '110001',
         'delivery_pincode' => '400001',
         'weight_grams' => 500,

@@ -22,7 +22,7 @@ Route::get('/', function (Request $request) {
             'service' => 'ShipDesk Multi-Carrier API',
             'status' => 'operational',
             'version' => '1.0.0',
-            'documentation' => url('/docs'),
+            'health' => url('/api/health'),
         ]);
     }
 
@@ -53,7 +53,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/shipments/{shipment}', [WebShipmentController::class, 'show'])->name('web.shipments.show');
     Route::get('/shipments/{shipment}/label', [WebShipmentController::class, 'label'])->name('web.shipments.label');
 
-    // FinTech Wallet & Razorpay Checkout UI
+    // Append-only Wallet & Razorpay Checkout UI
     Route::get('/wallet', [WebWalletController::class, 'index'])->name('web.wallet');
     Route::post('/wallet/recharge', [WebWalletController::class, 'createOrder'])->name('web.wallet.recharge');
     Route::post('/wallet/verify', [WebWalletController::class, 'verifyPayment'])->name('web.wallet.verify');
@@ -66,15 +66,23 @@ Route::middleware('auth')->group(function () {
 
 // Mock courier endpoints simulating third-party carrier APIs
 Route::prefix('mock')->group(function () {
-    // Courier A
+    // Delhivery
+    Route::match(['get', 'post'], '/delhivery/rates', [MockCourierController::class, 'delhiveryRates']);
+    Route::match(['get', 'post'], '/delhivery/bookings', [MockCourierController::class, 'delhiveryBooking']);
+
+    // Blue Dart
+    Route::match(['get', 'post'], '/bluedart/rates', [MockCourierController::class, 'bluedartRates']);
+    Route::match(['get', 'post'], '/bluedart/bookings', [MockCourierController::class, 'bluedartBooking']);
+
+    // DTDC
+    Route::match(['get', 'post'], '/dtdc/rates', [MockCourierController::class, 'dtdcRates']);
+    Route::match(['get', 'post'], '/dtdc/bookings', [MockCourierController::class, 'dtdcBooking']);
+
+    // Backwards-compatible legacy mock aliases
     Route::match(['get', 'post'], '/courier-a/rates', [MockCourierController::class, 'courierARates']);
     Route::match(['get', 'post'], '/courier-a/bookings', [MockCourierController::class, 'courierABooking']);
-
-    // Courier B
     Route::match(['get', 'post'], '/courier-b/rates', [MockCourierController::class, 'courierBRates']);
     Route::match(['get', 'post'], '/courier-b/bookings', [MockCourierController::class, 'courierBBooking']);
-
-    // Courier C
     Route::match(['get', 'post'], '/courier-c/rates', [MockCourierController::class, 'courierCRates']);
     Route::match(['get', 'post'], '/courier-c/bookings', [MockCourierController::class, 'courierCBooking']);
 });

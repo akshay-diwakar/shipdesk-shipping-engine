@@ -7,21 +7,21 @@ use App\Services\Couriers\DTOs\CourierBookingResultDTO;
 use App\Services\Couriers\DTOs\CourierRateDTO;
 use App\Services\Couriers\DTOs\RateCalculationDTO;
 
-class CourierAAdapter extends BaseCourierAdapter
+class DelhiveryAdapter extends BaseCourierAdapter
 {
     public function getIdentifier(): string
     {
-        return 'courier-a';
+        return 'delhivery';
     }
 
     public function getDisplayName(): string
     {
-        return 'Courier A';
+        return 'Delhivery';
     }
 
     public function getRateEndpoint(): string
     {
-        return $this->getBaseUrl() . '/mock/courier-a/rates';
+        return $this->getBaseUrl() . '/mock/delhivery/rates';
     }
 
     public function buildRatePayload(RateCalculationDTO $dto): array
@@ -58,7 +58,7 @@ class CourierAAdapter extends BaseCourierAdapter
 
     public function bookShipment(BookingDTO $dto): CourierBookingResultDTO
     {
-        $endpoint = $this->getBaseUrl() . '/mock/courier-a/bookings';
+        $endpoint = $this->getBaseUrl() . '/mock/delhivery/bookings';
         $payload = [
             'pickup_pincode' => $dto->pickupPincode,
             'delivery_pincode' => $dto->deliveryPincode,

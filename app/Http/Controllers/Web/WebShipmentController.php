@@ -48,7 +48,7 @@ class WebShipmentController extends Controller
 
     public function create(Request $request): View
     {
-        $courier = $request->query('courier', 'courier-a');
+        $courier = $request->query('courier', 'delhivery');
         $pickupPincode = $request->query('pickup', '110001');
         $deliveryPincode = $request->query('delivery', '400001');
         $weightKg = $request->query('weight', '0.5');
@@ -67,7 +67,7 @@ class WebShipmentController extends Controller
         WalletService $walletService
     ): RedirectResponse {
         $validated = $request->validate([
-            'courier' => ['required', 'string', 'in:courier-a,courier-b,courier-c'],
+            'courier' => ['required', 'string', 'in:delhivery,bluedart,dtdc'],
             'pickup_pincode' => ['required', 'string', 'regex:/^[1-9][0-9]{5}$/'],
             'delivery_pincode' => ['required', 'string', 'regex:/^[1-9][0-9]{5}$/'],
             'weight_kg' => ['required', 'numeric', 'min:0.01'],

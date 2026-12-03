@@ -17,7 +17,7 @@ class ShipmentFactory extends Factory
     {
         return [
             'seller_id' => User::factory()->seller(),
-            'courier' => fake()->randomElement(['courier-a', 'courier-b', 'courier-c']),
+            'courier' => fake()->randomElement(['delhivery', 'bluedart', 'dtdc']),
             'awb' => strtoupper(fake()->unique()->bothify('AWB-????-########')),
             'pickup_pincode' => '110001',
             'delivery_pincode' => '400001',

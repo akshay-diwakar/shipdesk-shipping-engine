@@ -8,7 +8,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-950/60 border border-slate-800 p-6 rounded-2xl">
         <div>
             <h1 class="text-2xl font-bold text-white tracking-tight">Shipping Rate Calculator</h1>
-            <p class="text-sm text-slate-400 mt-1">Parallel dispatch querying Courier A, B, and C with PIN code validation.</p>
+            <p class="text-sm text-slate-400 mt-1">Parallel dispatch querying Delhivery, Blue Dart, and DTDC with PIN code validation.</p>
         </div>
         <a href="{{ route('web.shipments.create') }}" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-sm font-semibold shadow-lg shadow-blue-500/25 transition">
             + Direct Booking Form
@@ -86,7 +86,7 @@
                 </div>
                 <h3 class="text-base font-bold text-white">Compare Multi-Carrier Rates Instantly</h3>
                 <p class="text-xs text-slate-400 max-w-sm mt-1">
-                    Enter the pickup & delivery pincodes to query Courier A, B, and C simultaneously via parallel HTTP pool.
+                    Enter the pickup & delivery pincodes to query Delhivery, Blue Dart, and DTDC simultaneously via parallel HTTP pool.
                 </p>
             </div>
 

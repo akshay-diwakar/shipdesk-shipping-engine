@@ -34,7 +34,7 @@ class Wallet extends Model
     }
 
     /**
-     * Immutable transactions ledger for this wallet.
+     * Append-only wallet ledger for this wallet.
      */
     public function transactions(): HasMany
     {

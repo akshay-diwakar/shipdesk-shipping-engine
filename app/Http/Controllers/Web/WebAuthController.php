@@ -76,7 +76,7 @@ class WebAuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('web.login')->with('info', 'You have been logged out.');
+        return redirect()->route('login')->with('info', 'You have been logged out.');
     }
 
     public function demoLogin(string $role): RedirectResponse
@@ -85,7 +85,7 @@ class WebAuthController extends Controller
         $user = User::where('email', $email)->first();
 
         if (! $user) {
-            return redirect()->route('web.login')->withErrors(['email' => "Demo user {$email} not found."]);
+            return redirect()->route('login')->withErrors(['email' => "Demo user {$email} not found."]);
         }
 
         Auth::login($user);

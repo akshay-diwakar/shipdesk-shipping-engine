@@ -20,6 +20,9 @@ class EnsureAdmin
         if (! $user || ! $user->isAdmin()) {
             return response()->json([
                 'message' => 'Forbidden. Administrator access is required.',
+                'errors' => [
+                    'authorization' => ['Forbidden. Administrator access is required.'],
+                ],
             ], 403);
         }
 

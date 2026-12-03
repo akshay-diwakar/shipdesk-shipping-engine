@@ -155,11 +155,9 @@
     <!-- Footer -->
     <footer class="bg-slate-950 border-t border-slate-800/80 py-6 text-center text-xs text-slate-500">
         <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-            <div>ShipDesk Multi-Carrier Shipping Engine & FinTech Ledger</div>
+            <div>ShipDesk Multi-Carrier Shipping Engine & Wallet Ledger</div>
             <div class="flex items-center space-x-4">
-                <a href="/docs" target="_blank" class="hover:text-blue-400 transition">API Docs</a>
-                <span>•</span>
-                <a href="/docs.postman" class="hover:text-blue-400 transition">Postman Spec</a>
+                <a href="/api/health" target="_blank" class="hover:text-blue-400 transition">System Health</a>
             </div>
         </div>
     </footer>

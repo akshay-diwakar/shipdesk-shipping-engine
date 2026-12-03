@@ -10,7 +10,7 @@ use App\Services\Couriers\DTOs\RateCalculationDTO;
 interface CourierInterface
 {
     /**
-     * Unique machine identifier (e.g. 'courier-a').
+     * Unique machine identifier (e.g. 'delhivery').
      */
     public function getIdentifier(): string;
 

@@ -26,23 +26,23 @@
                 <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">1. Select Courier Partner *</label>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <label class="cursor-pointer">
-                        <input type="radio" name="courier" value="courier-a" {{ $courier === 'courier-a' ? 'checked' : '' }} class="peer sr-only">
+                        <input type="radio" name="courier" value="delhivery" {{ $courier === 'delhivery' ? 'checked' : '' }} class="peer sr-only">
                         <div class="p-4 bg-slate-900 border border-slate-800 peer-checked:border-blue-500 peer-checked:bg-blue-500/10 rounded-xl transition">
-                            <div class="font-bold text-sm text-white">Courier A</div>
+                            <div class="font-bold text-sm text-white">Delhivery</div>
                             <div class="text-xs text-slate-400 mt-1">Express Air • 1-2 days</div>
                         </div>
                     </label>
                     <label class="cursor-pointer">
-                        <input type="radio" name="courier" value="courier-b" {{ $courier === 'courier-b' ? 'checked' : '' }} class="peer sr-only">
+                        <input type="radio" name="courier" value="bluedart" {{ $courier === 'bluedart' ? 'checked' : '' }} class="peer sr-only">
                         <div class="p-4 bg-slate-900 border border-slate-800 peer-checked:border-blue-500 peer-checked:bg-blue-500/10 rounded-xl transition">
-                            <div class="font-bold text-sm text-white">Courier B</div>
+                            <div class="font-bold text-sm text-white">Blue Dart</div>
                             <div class="text-xs text-slate-400 mt-1">Surface Cargo • 2-3 days</div>
                         </div>
                     </label>
                     <label class="cursor-pointer">
-                        <input type="radio" name="courier" value="courier-c" {{ $courier === 'courier-c' ? 'checked' : '' }} class="peer sr-only">
+                        <input type="radio" name="courier" value="dtdc" {{ $courier === 'dtdc' ? 'checked' : '' }} class="peer sr-only">
                         <div class="p-4 bg-slate-900 border border-slate-800 peer-checked:border-blue-500 peer-checked:bg-blue-500/10 rounded-xl transition">
-                            <div class="font-bold text-sm text-white">Courier C</div>
+                            <div class="font-bold text-sm text-white">DTDC</div>
                             <div class="text-xs text-slate-400 mt-1">Economy Saver • 3-4 days</div>
                         </div>
                     </label>

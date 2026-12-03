@@ -36,10 +36,10 @@ class MockCourierController extends Controller
     }
 
     /**
-     * Courier A: Rate calculation.
+     * Delhivery: Rate calculation.
      * Shape: { courier_code, total_charge, eta_days, service_tier }
      */
-    public function courierARates(Request $request): JsonResponse
+    public function delhiveryRates(Request $request): JsonResponse
     {
         if ($failure = $this->simulateCourierConditions($request)) {
             return $failure;
@@ -49,7 +49,7 @@ class MockCourierController extends Controller
         $rate = round(80.00 + ($weight / 500) * 20.00, 2);
 
         return response()->json([
-            'courier_code' => 'COURIER_A',
+            'courier_code' => 'DELHIVERY',
             'total_charge' => $rate,
             'eta_days' => 3,
             'service_tier' => 'Standard Express',
@@ -57,10 +57,10 @@ class MockCourierController extends Controller
     }
 
     /**
-     * Courier A: Booking.
+     * Delhivery: Booking.
      * Shape: { courier_code, tracking_number, booking_status, charge }
      */
-    public function courierABooking(Request $request): JsonResponse
+    public function delhiveryBooking(Request $request): JsonResponse
     {
         if ($failure = $this->simulateCourierConditions($request)) {
             return $failure;
@@ -70,18 +70,18 @@ class MockCourierController extends Controller
         $charge = (float) ($request->input('amount') ?? round(80.00 + ($weight / 500) * 20.00, 2));
 
         return response()->json([
-            'courier_code' => 'COURIER_A',
-            'tracking_number' => 'MOCK-A-' . strtoupper(Str::random(10)),
+            'courier_code' => 'DELHIVERY',
+            'tracking_number' => 'MOCK-DEL-' . strtoupper(Str::random(10)),
             'booking_status' => 'SUCCESS',
             'charge' => $charge,
         ]);
     }
 
     /**
-     * Courier B: Rate calculation.
+     * Blue Dart: Rate calculation.
      * Shape: { carrier, pricing: { base_fare, fuel_surcharge, total_amount }, transit_time_days }
      */
-    public function courierBRates(Request $request): JsonResponse
+    public function bluedartRates(Request $request): JsonResponse
     {
         if ($failure = $this->simulateCourierConditions($request)) {
             return $failure;
@@ -93,7 +93,7 @@ class MockCourierController extends Controller
         $total = round($base + $fuel, 2);
 
         return response()->json([
-            'carrier' => 'FastTrack-B',
+            'carrier' => 'BlueDart-Surface',
             'pricing' => [
                 'base_fare' => $base,
                 'fuel_surcharge' => $fuel,
@@ -104,10 +104,10 @@ class MockCourierController extends Controller
     }
 
     /**
-     * Courier B: Booking.
+     * Blue Dart: Booking.
      * Shape: { carrier, consignment_id, state, total_billed }
      */
-    public function courierBBooking(Request $request): JsonResponse
+    public function bluedartBooking(Request $request): JsonResponse
     {
         if ($failure = $this->simulateCourierConditions($request)) {
             return $failure;
@@ -117,18 +117,18 @@ class MockCourierController extends Controller
         $amount = (float) ($request->input('amount') ?? round(75.00 + ($weight / 500) * 20.00, 2));
 
         return response()->json([
-            'carrier' => 'FastTrack-B',
-            'consignment_id' => 'MOCK-B-' . strtoupper(Str::random(10)),
+            'carrier' => 'BlueDart-Surface',
+            'consignment_id' => 'MOCK-BLU-' . strtoupper(Str::random(10)),
             'state' => 'CONFIRMED',
             'total_billed' => $amount,
         ]);
     }
 
     /**
-     * Courier C: Rate calculation.
+     * DTDC: Rate calculation.
      * Shape: { provider, quote: { cost, currency }, expected_delivery_days, guaranteed }
      */
-    public function courierCRates(Request $request): JsonResponse
+    public function dtdcRates(Request $request): JsonResponse
     {
         if ($failure = $this->simulateCourierConditions($request)) {
             return $failure;
@@ -138,7 +138,7 @@ class MockCourierController extends Controller
         $cost = round(95.00 + ($weight / 500) * 15.00, 2);
 
         return response()->json([
-            'provider' => 'Courier-C-Prime',
+            'provider' => 'DTDC-Prime',
             'quote' => [
                 'cost' => $cost,
                 'currency' => 'INR',
@@ -149,10 +149,10 @@ class MockCourierController extends Controller
     }
 
     /**
-     * Courier C: Booking.
+     * DTDC: Booking.
      * Shape: { provider, waybill, order_status, final_fee }
      */
-    public function courierCBooking(Request $request): JsonResponse
+    public function dtdcBooking(Request $request): JsonResponse
     {
         if ($failure = $this->simulateCourierConditions($request)) {
             return $failure;
@@ -162,10 +162,18 @@ class MockCourierController extends Controller
         $finalFee = (float) ($request->input('amount') ?? round(95.00 + ($weight / 500) * 15.00, 2));
 
         return response()->json([
-            'provider' => 'Courier-C-Prime',
-            'waybill' => 'MOCK-C-' . strtoupper(Str::random(10)),
+            'provider' => 'DTDC-Prime',
+            'waybill' => 'MOCK-DTD-' . strtoupper(Str::random(10)),
             'order_status' => 'BOOKED',
             'final_fee' => $finalFee,
         ]);
     }
+
+    // Aliases for backwards compatibility
+    public function courierARates(Request $request): JsonResponse { return $this->delhiveryRates($request); }
+    public function courierABooking(Request $request): JsonResponse { return $this->delhiveryBooking($request); }
+    public function courierBRates(Request $request): JsonResponse { return $this->bluedartRates($request); }
+    public function courierBBooking(Request $request): JsonResponse { return $this->bluedartBooking($request); }
+    public function courierCRates(Request $request): JsonResponse { return $this->dtdcRates($request); }
+    public function courierCBooking(Request $request): JsonResponse { return $this->dtdcBooking($request); }
 }

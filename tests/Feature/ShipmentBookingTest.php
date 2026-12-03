@@ -26,16 +26,16 @@ class ShipmentBookingTest extends TestCase
         });
 
         Http::fake([
-            '*/mock/courier-a/bookings' => Http::response([
-                'courier_code' => 'COURIER_A',
-                'tracking_number' => 'AWB-CA-123456',
+            '*/mock/delhivery/bookings' => Http::response([
+                'courier_code' => 'DELHIVERY',
+                'tracking_number' => 'AWB-DEL-123456',
                 'booking_status' => 'SUCCESS',
                 'charge' => 120.00,
             ], 200),
         ]);
 
         $response = $this->postJson('/api/v1/shipments', [
-            'courier' => 'courier-a',
+            'courier' => 'delhivery',
             'pickup_pincode' => '110001',
             'delivery_pincode' => '400001',
             'weight_grams' => 500,
@@ -45,8 +45,8 @@ class ShipmentBookingTest extends TestCase
 
         $response->assertStatus(201)
             ->assertJsonPath('data.seller_id', $seller->id)
-            ->assertJsonPath('data.courier', 'courier-a')
-            ->assertJsonPath('data.awb', 'AWB-CA-123456')
+            ->assertJsonPath('data.courier', 'delhivery')
+            ->assertJsonPath('data.awb', 'AWB-DEL-123456')
             ->assertJsonPath('data.status', 'booked')
             ->assertJsonStructure([
                 'data' => [
@@ -72,8 +72,8 @@ class ShipmentBookingTest extends TestCase
         // Verify database records
         $this->assertDatabaseHas('shipments', [
             'seller_id' => $seller->id,
-            'courier' => 'courier-a',
-            'awb' => 'AWB-CA-123456',
+            'courier' => 'delhivery',
+            'awb' => 'AWB-DEL-123456',
             'status' => 'booked',
         ]);
 
@@ -91,13 +91,13 @@ class ShipmentBookingTest extends TestCase
             'wallet_id' => $seller->wallet->id,
             'type' => 'debit',
             'amount' => 120.00,
-            'reference' => 'AWB-CA-123456',
+            'reference' => 'AWB-DEL-123456',
             'balance_after' => 380.00,
         ]);
 
         // Verify courier API log was recorded
         $this->assertDatabaseHas('courier_api_logs', [
-            'courier' => 'courier-a',
+            'courier' => 'delhivery',
             'status_code' => 200,
             'success' => true,
         ]);
@@ -110,7 +110,7 @@ class ShipmentBookingTest extends TestCase
         Sanctum::actingAs($seller);
 
         $response = $this->postJson('/api/v1/shipments', [
-            'courier' => 'courier-a',
+            'courier' => 'delhivery',
             'pickup_pincode' => '110001',
             'delivery_pincode' => '400001',
             'weight_grams' => 500,

@@ -50,7 +50,7 @@ class ShipmentSeeder extends Seeder
         $chunkSize = 2500;
         $chunks = (int) ceil($totalShipments / $chunkSize);
 
-        $couriers = ['courier-a', 'courier-b', 'courier-c'];
+        $couriers = ['delhivery', 'bluedart', 'dtdc'];
         $statuses = ['booked', 'in_transit', 'delivered', 'cancelled'];
         $paymentModes = ['prepaid', 'cod'];
         $pincodes = ['110001', '400001', '560001', '600001', '700001', '500001', '380001', '411001'];

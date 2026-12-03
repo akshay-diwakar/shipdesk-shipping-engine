@@ -15,7 +15,7 @@ class CourierApiLogFactory extends Factory
     public function definition(): array
     {
         return [
-            'courier' => fake()->randomElement(['courier-a', 'courier-b', 'courier-c']),
+            'courier' => fake()->randomElement(['delhivery', 'bluedart', 'dtdc']),
             'endpoint' => '/mock/courier/rates',
             'request' => ['weight' => 500, 'pickup_pincode' => '110001', 'delivery_pincode' => '400001'],
             'response' => ['status' => 'OK', 'rate' => 120.00],

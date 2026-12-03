@@ -7,21 +7,21 @@ use App\Services\Couriers\DTOs\CourierBookingResultDTO;
 use App\Services\Couriers\DTOs\CourierRateDTO;
 use App\Services\Couriers\DTOs\RateCalculationDTO;
 
-class CourierBAdapter extends BaseCourierAdapter
+class BluedartAdapter extends BaseCourierAdapter
 {
     public function getIdentifier(): string
     {
-        return 'courier-b';
+        return 'bluedart';
     }
 
     public function getDisplayName(): string
     {
-        return 'FastTrack B';
+        return 'Blue Dart';
     }
 
     public function getRateEndpoint(): string
     {
-        return $this->getBaseUrl() . '/mock/courier-b/rates';
+        return $this->getBaseUrl() . '/mock/bluedart/rates';
     }
 
     public function buildRatePayload(RateCalculationDTO $dto): array
@@ -48,7 +48,7 @@ class CourierBAdapter extends BaseCourierAdapter
             courierName: $this->getDisplayName(),
             rate: $totalAmount,
             estimatedDays: $etaDays,
-            serviceType: 'FastTrack Surface',
+            serviceType: 'Blue Dart Surface',
         );
     }
 
@@ -61,7 +61,7 @@ class CourierBAdapter extends BaseCourierAdapter
 
     public function bookShipment(BookingDTO $dto): CourierBookingResultDTO
     {
-        $endpoint = $this->getBaseUrl() . '/mock/courier-b/bookings';
+        $endpoint = $this->getBaseUrl() . '/mock/bluedart/bookings';
         $payload = [
             'origin' => $dto->pickupPincode,
             'destination' => $dto->deliveryPincode,

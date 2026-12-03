@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'FinTech Wallet & Recharge')
+@section('title', 'Wallet & Recharge')
 
 @section('content')
 <div class="space-y-6">

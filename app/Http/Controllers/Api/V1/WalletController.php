@@ -89,6 +89,9 @@ class WalletController extends Controller
         if (! hash_equals($expectedSignature, $signature)) {
             return response()->json([
                 'message' => 'Invalid payment signature. Verification failed.',
+                'errors' => [
+                    'signature' => ['Invalid payment signature. Verification failed.'],
+                ],
             ], 400);
         }
 

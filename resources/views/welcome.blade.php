@@ -329,11 +329,11 @@
     <main class="container">
         <section class="hero">
             <div class="hero-pill">
-                🚀 Multi-Carrier Shipping Engine & FinTech Ledger
+                🚀 Multi-Carrier Shipping Engine & Wallet Ledger
             </div>
-            <h1>High-Throughput <span>Shipping API</span></h1>
+            <h1>Multi-Carrier <span>Shipping Engine</span></h1>
             <p>
-                Multi-carrier rate aggregation, atomic wallet transactions with distributed Redis locks, and empirical database optimization benchmarking at 500,000+ scale.
+                Multi-carrier rate aggregation, atomic wallet transactions with distributed Redis locks, and database optimization benchmarked at 500,000+ records.
             </p>
             <div class="cta-group">
                 <a href="/dashboard" class="btn btn-primary" style="background: linear-gradient(135deg, #2563eb, #06b6d4);">
@@ -343,10 +343,6 @@
                 <a href="/rates" class="btn btn-secondary">
                     <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
                     Rate Calculator
-                </a>
-                <a href="/docs" class="btn btn-secondary">
-                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
-                    Interactive API Docs
                 </a>
             </div>
         </section>
@@ -391,8 +387,8 @@
             <tbody>
                 <tr>
                     <td><span class="method-badge method-get">GET</span></td>
-                    <td><a href="/docs" class="endpoint-link endpoint-path">/docs</a></td>
-                    <td>Interactive API Documentation & Sandbox (Scribe)</td>
+                    <td><a href="/api/health" class="endpoint-link endpoint-path">/api/health</a></td>
+                    <td>Database & Redis Health Check</td>
                     <td>Public</td>
                 </tr>
                 <tr>

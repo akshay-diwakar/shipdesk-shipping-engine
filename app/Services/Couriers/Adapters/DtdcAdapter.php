@@ -7,21 +7,21 @@ use App\Services\Couriers\DTOs\CourierBookingResultDTO;
 use App\Services\Couriers\DTOs\CourierRateDTO;
 use App\Services\Couriers\DTOs\RateCalculationDTO;
 
-class CourierCAdapter extends BaseCourierAdapter
+class DtdcAdapter extends BaseCourierAdapter
 {
     public function getIdentifier(): string
     {
-        return 'courier-c';
+        return 'dtdc';
     }
 
     public function getDisplayName(): string
     {
-        return 'Courier C Prime';
+        return 'DTDC';
     }
 
     public function getRateEndpoint(): string
     {
-        return $this->getBaseUrl() . '/mock/courier-c/rates';
+        return $this->getBaseUrl() . '/mock/dtdc/rates';
     }
 
     public function buildRatePayload(RateCalculationDTO $dto): array
@@ -48,7 +48,7 @@ class CourierCAdapter extends BaseCourierAdapter
             courierName: $this->getDisplayName(),
             rate: $cost,
             estimatedDays: $etaDays,
-            serviceType: 'Prime Air Express',
+            serviceType: 'DTDC Prime Express',
         );
     }
 
@@ -61,7 +61,7 @@ class CourierCAdapter extends BaseCourierAdapter
 
     public function bookShipment(BookingDTO $dto): CourierBookingResultDTO
     {
-        $endpoint = $this->getBaseUrl() . '/mock/courier-c/bookings';
+        $endpoint = $this->getBaseUrl() . '/mock/dtdc/bookings';
         $payload = [
             'src_pin' => $dto->pickupPincode,
             'dest_pin' => $dto->deliveryPincode,

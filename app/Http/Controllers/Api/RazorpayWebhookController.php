@@ -3,17 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Jobs\ProcessRazorpayWebhook;
 use App\Models\WebhookEvent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class RazorpayWebhookController extends Controller
 {
     /**
      * Handle incoming Razorpay webhook events with signature verification and idempotency.
-     * Design decision: Webhook events are deduplicated via webhook_events table, ensuring retries never double credit.
+     * Design decision: Webhooks return 200 immediately after signature verification & deduplication, offloading processing to Redis queue.
      */
     public function handle(Request $request): JsonResponse
     {
@@ -28,6 +27,7 @@ class RazorpayWebhookController extends Controller
             if (! hash_equals($expectedSignature, $signature)) {
                 return response()->json([
                     'message' => 'Invalid webhook signature.',
+                    'errors' => ['signature' => ['Invalid webhook signature.']],
                 ], 400);
             }
         }
@@ -40,6 +40,7 @@ class RazorpayWebhookController extends Controller
             return response()->json([
                 'status' => 'already_processed',
                 'message' => 'Webhook event already processed.',
+                'errors' => (object) [],
             ], 200);
         }
 
@@ -50,46 +51,13 @@ class RazorpayWebhookController extends Controller
             'processed_at' => null,
         ]);
 
-        // 4. Process payment event (payment.captured or order.paid)
-        $event = (string) ($payload['event'] ?? '');
-
-        if (in_array($event, ['payment.captured', 'order.paid'])) {
-            $payment = $payload['payload']['payment']['entity'] ?? [];
-            $amountInPaise = (float) ($payment['amount'] ?? 0);
-            $amountInRupees = round($amountInPaise / 100, 2);
-            $paymentId = (string) ($payment['id'] ?? $eventId);
-            $sellerId = $payment['notes']['seller_id'] ?? null;
-
-            if ($sellerId && $amountInRupees > 0) {
-                $seller = User::find($sellerId);
-
-                if ($seller) {
-                    DB::transaction(function () use ($seller, $amountInRupees, $paymentId) {
-                        $wallet = $seller->wallet()->lockForUpdate()->first()
-                            ?? $seller->wallet()->create(['balance' => 0.00]);
-
-                        // Additional ledger-level deduplication
-                        if (! $wallet->transactions()->where('reference', $paymentId)->exists()) {
-                            $newBalance = round((float) $wallet->balance + $amountInRupees, 2);
-                            $wallet->update(['balance' => $newBalance]);
-
-                            $wallet->transactions()->create([
-                                'type' => 'credit',
-                                'amount' => $amountInRupees,
-                                'reference' => $paymentId,
-                                'balance_after' => $newBalance,
-                            ]);
-                        }
-                    });
-                }
-            }
-        }
-
-        $webhookEvent->update(['processed_at' => now()]);
+        // 4. Queue the webhook event for asynchronous processing on Redis queue
+        ProcessRazorpayWebhook::dispatch($webhookEvent);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Webhook event processed successfully.',
+            'message' => 'Webhook event received and queued.',
+            'errors' => (object) [],
         ], 200);
     }
 }

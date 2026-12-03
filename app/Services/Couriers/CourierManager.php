@@ -2,9 +2,9 @@
 
 namespace App\Services\Couriers;
 
-use App\Services\Couriers\Adapters\CourierAAdapter;
-use App\Services\Couriers\Adapters\CourierBAdapter;
-use App\Services\Couriers\Adapters\CourierCAdapter;
+use App\Services\Couriers\Adapters\BluedartAdapter;
+use App\Services\Couriers\Adapters\DelhiveryAdapter;
+use App\Services\Couriers\Adapters\DtdcAdapter;
 use App\Services\Couriers\Contracts\CourierInterface;
 use InvalidArgumentException;
 
@@ -21,9 +21,9 @@ class CourierManager
      * Map of identifier to adapter class.
      */
     protected array $map = [
-        'courier-a' => CourierAAdapter::class,
-        'courier-b' => CourierBAdapter::class,
-        'courier-c' => CourierCAdapter::class,
+        'delhivery' => DelhiveryAdapter::class,
+        'bluedart' => BluedartAdapter::class,
+        'dtdc' => DtdcAdapter::class,
     ];
 
     /**

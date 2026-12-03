@@ -16,7 +16,7 @@
                 S
             </div>
             <h1 class="text-2xl font-bold text-white tracking-tight">Sign in to ShipDesk</h1>
-            <p class="text-sm text-slate-400 mt-1">Multi-Carrier Shipping Engine & FinTech Platform</p>
+            <p class="text-sm text-slate-400 mt-1">Multi-Carrier Shipping Engine & Wallet Ledger</p>
         </div>
 
         <!-- Card -->

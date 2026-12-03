@@ -73,6 +73,9 @@ class ShipmentController extends Controller
         if ((float) $wallet->balance < $amount) {
             return response()->json([
                 'message' => 'Insufficient wallet balance. Please recharge your wallet before booking.',
+                'errors' => [
+                    'wallet' => ['Insufficient wallet balance. Please recharge your wallet before booking.'],
+                ],
             ], 402);
         }
 
@@ -136,6 +139,9 @@ class ShipmentController extends Controller
         } catch (InsufficientWalletBalanceException $e) {
             return response()->json([
                 'message' => $e->getMessage(),
+                'errors' => [
+                    'wallet' => [$e->getMessage()],
+                ],
             ], 402);
         }
 

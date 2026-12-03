@@ -15,20 +15,36 @@ return [
     'retry_backoff_ms' => (int) env('COURIER_RETRY_BACKOFF_MS', 100),
 
     'couriers' => [
+        'delhivery' => [
+            'name' => 'Delhivery',
+            'rate_path' => '/mock/delhivery/rates',
+            'booking_path' => '/mock/delhivery/bookings',
+        ],
+        'bluedart' => [
+            'name' => 'Blue Dart',
+            'rate_path' => '/mock/bluedart/rates',
+            'booking_path' => '/mock/bluedart/bookings',
+        ],
+        'dtdc' => [
+            'name' => 'DTDC',
+            'rate_path' => '/mock/dtdc/rates',
+            'booking_path' => '/mock/dtdc/bookings',
+        ],
+        // Backward-compatibility aliases
         'courier-a' => [
-            'name' => 'Courier A',
-            'rate_path' => '/mock/courier-a/rates',
-            'booking_path' => '/mock/courier-a/bookings',
+            'name' => 'Delhivery',
+            'rate_path' => '/mock/delhivery/rates',
+            'booking_path' => '/mock/delhivery/bookings',
         ],
         'courier-b' => [
-            'name' => 'FastTrack B',
-            'rate_path' => '/mock/courier-b/rates',
-            'booking_path' => '/mock/courier-b/bookings',
+            'name' => 'Blue Dart',
+            'rate_path' => '/mock/bluedart/rates',
+            'booking_path' => '/mock/bluedart/bookings',
         ],
         'courier-c' => [
-            'name' => 'Courier C Prime',
-            'rate_path' => '/mock/courier-c/rates',
-            'booking_path' => '/mock/courier-c/bookings',
+            'name' => 'DTDC',
+            'rate_path' => '/mock/dtdc/rates',
+            'booking_path' => '/mock/dtdc/bookings',
         ],
     ],
 ];

@@ -42,4 +42,30 @@ class WalletService
             });
         });
     }
+
+    /**
+     * Credit an amount to the seller's wallet via append-only wallet ledger.
+     */
+    public function credit(User $seller, float $amount, string $ref, string $description = ''): WalletTransaction
+    {
+        return DB::transaction(function () use ($seller, $amount, $ref) {
+            $wallet = $seller->wallet()->lockForUpdate()->first()
+                ?? $seller->wallet()->create(['balance' => 0.00]);
+
+            $existing = $wallet->transactions()->where('reference', $ref)->first();
+            if ($existing) {
+                return $existing;
+            }
+
+            $newBalance = round((float) $wallet->balance + (float) $amount, 2);
+            $wallet->update(['balance' => $newBalance]);
+
+            return $wallet->transactions()->create([
+                'type' => 'credit',
+                'amount' => $amount,
+                'reference' => $ref,
+                'balance_after' => $newBalance,
+            ]);
+        });
+    }
 }

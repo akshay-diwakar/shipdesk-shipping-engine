@@ -21,8 +21,6 @@ class RatesApiTest extends TestCase
 
     public function test_rates_endpoint_validates_pincodes_via_pincode_service(): void
     {
-        $initialLogs = CourierApiLog::whereIn('courier', ['courier-a', 'courier-b', 'courier-c'])->count();
-
         $this->mock(PincodeService::class, function ($mock) {
             $mock->shouldReceive('isValid')
                 ->with('999999')
@@ -40,26 +38,26 @@ class RatesApiTest extends TestCase
 
     public function test_rates_endpoint_calls_couriers_in_parallel_and_sorts_by_price(): void
     {
-        $initialLogs = CourierApiLog::whereIn('courier', ['courier-a', 'courier-b', 'courier-c'])->count();
+        $initialLogs = CourierApiLog::whereIn('courier', ['delhivery', 'bluedart', 'dtdc'])->count();
 
         $this->mock(PincodeService::class, function ($mock) {
             $mock->shouldReceive('isValid')->andReturn(true);
         });
 
         Http::fake([
-            '*/mock/courier-a/rates' => Http::response([
-                'courier_code' => 'COURIER_A',
+            '*/mock/delhivery/rates' => Http::response([
+                'courier_code' => 'DELHIVERY',
                 'total_charge' => 150.00,
                 'eta_days' => 3,
                 'service_tier' => 'Express',
             ], 200),
-            '*/mock/courier-b/rates' => Http::response([
-                'carrier' => 'FastTrack-B',
+            '*/mock/bluedart/rates' => Http::response([
+                'carrier' => 'BlueDart-Surface',
                 'pricing' => ['total_amount' => 110.00],
                 'transit_time_days' => 4,
             ], 200),
-            '*/mock/courier-c/rates' => Http::response([
-                'provider' => 'Courier-C-Prime',
+            '*/mock/dtdc/rates' => Http::response([
+                'provider' => 'DTDC-Prime',
                 'quote' => ['cost' => 135.00],
                 'expected_delivery_days' => 2,
             ], 200),
@@ -79,38 +77,38 @@ class RatesApiTest extends TestCase
         $this->assertCount(3, $data);
 
         // Assert rates are sorted by price ascending: 110.00, 135.00, 150.00
-        $this->assertEquals('courier-b', $data[0]['courier']);
+        $this->assertEquals('bluedart', $data[0]['courier']);
         $this->assertEquals(110.00, $data[0]['rate']);
 
-        $this->assertEquals('courier-c', $data[1]['courier']);
+        $this->assertEquals('dtdc', $data[1]['courier']);
         $this->assertEquals(135.00, $data[1]['rate']);
 
-        $this->assertEquals('courier-a', $data[2]['courier']);
+        $this->assertEquals('delhivery', $data[2]['courier']);
         $this->assertEquals(150.00, $data[2]['rate']);
 
         $this->assertEmpty($response->json('warnings'));
 
         // Assert logs were recorded for each courier
-        $this->assertEquals($initialLogs + 3, CourierApiLog::whereIn('courier', ['courier-a', 'courier-b', 'courier-c'])->count());
+        $this->assertEquals($initialLogs + 3, CourierApiLog::whereIn('courier', ['delhivery', 'bluedart', 'dtdc'])->count());
     }
 
     public function test_rates_endpoint_returns_partial_results_with_warnings_when_a_courier_fails(): void
     {
-        $initialLogs = CourierApiLog::whereIn('courier', ['courier-a', 'courier-b', 'courier-c'])->count();
+        $initialLogs = CourierApiLog::whereIn('courier', ['delhivery', 'bluedart', 'dtdc'])->count();
 
         $this->mock(PincodeService::class, function ($mock) {
             $mock->shouldReceive('isValid')->andReturn(true);
         });
 
         Http::fake([
-            '*/mock/courier-a/rates' => Http::response([
-                'courier_code' => 'COURIER_A',
+            '*/mock/delhivery/rates' => Http::response([
+                'courier_code' => 'DELHIVERY',
                 'total_charge' => 120.00,
                 'eta_days' => 3,
             ], 200),
-            '*/mock/courier-b/rates' => Http::response(['error' => 'Gateway timeout'], 504),
-            '*/mock/courier-c/rates' => Http::response([
-                'provider' => 'Courier-C-Prime',
+            '*/mock/bluedart/rates' => Http::response(['error' => 'Gateway timeout'], 504),
+            '*/mock/dtdc/rates' => Http::response([
+                'provider' => 'DTDC-Prime',
                 'quote' => ['cost' => 140.00],
                 'expected_delivery_days' => 2,
             ], 200),
@@ -125,6 +123,6 @@ class RatesApiTest extends TestCase
 
         $this->assertCount(2, $data);
         $this->assertCount(1, $warnings);
-        $this->assertStringContainsString('FastTrack B unavailable', $warnings[0]);
+        $this->assertStringContainsString('Blue Dart unavailable', $warnings[0]);
     }
 }

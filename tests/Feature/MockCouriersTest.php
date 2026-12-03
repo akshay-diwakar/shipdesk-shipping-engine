@@ -6,10 +6,10 @@ use Tests\TestCase;
 
 class MockCouriersTest extends TestCase
 {
-    public function test_courier_a_mock_rate_and_booking_shape(): void
+    public function test_delhivery_mock_rate_and_booking_shape(): void
     {
         $rateRes = $this->withHeaders(['X-Mock-Force-Success' => '1'])
-            ->postJson('/mock/courier-a/rates', ['weight_grams' => 1000]);
+            ->postJson('/mock/delhivery/rates', ['weight_grams' => 1000]);
 
         $rateRes->assertStatus(200)
             ->assertJsonStructure([
@@ -18,10 +18,10 @@ class MockCouriersTest extends TestCase
                 'eta_days',
                 'service_tier',
             ])
-            ->assertJsonPath('courier_code', 'COURIER_A');
+            ->assertJsonPath('courier_code', 'DELHIVERY');
 
         $bookRes = $this->withHeaders(['X-Mock-Force-Success' => '1'])
-            ->postJson('/mock/courier-a/bookings', ['weight_grams' => 1000]);
+            ->postJson('/mock/delhivery/bookings', ['weight_grams' => 1000]);
 
         $bookRes->assertStatus(200)
             ->assertJsonStructure([
@@ -32,10 +32,10 @@ class MockCouriersTest extends TestCase
             ]);
     }
 
-    public function test_courier_b_mock_rate_and_booking_shape(): void
+    public function test_bluedart_mock_rate_and_booking_shape(): void
     {
         $rateRes = $this->withHeaders(['X-Mock-Force-Success' => '1'])
-            ->postJson('/mock/courier-b/rates', ['weight_grams' => 1000]);
+            ->postJson('/mock/bluedart/rates', ['weight_grams' => 1000]);
 
         $rateRes->assertStatus(200)
             ->assertJsonStructure([
@@ -43,10 +43,10 @@ class MockCouriersTest extends TestCase
                 'pricing' => ['base_fare', 'fuel_surcharge', 'total_amount'],
                 'transit_time_days',
             ])
-            ->assertJsonPath('carrier', 'FastTrack-B');
+            ->assertJsonPath('carrier', 'BlueDart-Surface');
 
         $bookRes = $this->withHeaders(['X-Mock-Force-Success' => '1'])
-            ->postJson('/mock/courier-b/bookings', ['weight_grams' => 1000]);
+            ->postJson('/mock/bluedart/bookings', ['weight_grams' => 1000]);
 
         $bookRes->assertStatus(200)
             ->assertJsonStructure([
@@ -57,10 +57,10 @@ class MockCouriersTest extends TestCase
             ]);
     }
 
-    public function test_courier_c_mock_rate_and_booking_shape(): void
+    public function test_dtdc_mock_rate_and_booking_shape(): void
     {
         $rateRes = $this->withHeaders(['X-Mock-Force-Success' => '1'])
-            ->postJson('/mock/courier-c/rates', ['weight_grams' => 1000]);
+            ->postJson('/mock/dtdc/rates', ['weight_grams' => 1000]);
 
         $rateRes->assertStatus(200)
             ->assertJsonStructure([
@@ -69,10 +69,10 @@ class MockCouriersTest extends TestCase
                 'expected_delivery_days',
                 'guaranteed',
             ])
-            ->assertJsonPath('provider', 'Courier-C-Prime');
+            ->assertJsonPath('provider', 'DTDC-Prime');
 
         $bookRes = $this->withHeaders(['X-Mock-Force-Success' => '1'])
-            ->postJson('/mock/courier-c/bookings', ['weight_grams' => 1000]);
+            ->postJson('/mock/dtdc/bookings', ['weight_grams' => 1000]);
 
         $bookRes->assertStatus(200)
             ->assertJsonStructure([
@@ -86,7 +86,7 @@ class MockCouriersTest extends TestCase
     public function test_mock_couriers_can_simulate_server_error(): void
     {
         $res = $this->withHeaders(['X-Mock-Force-Failure' => '1'])
-            ->postJson('/mock/courier-a/rates', ['weight_grams' => 1000]);
+            ->postJson('/mock/delhivery/rates', ['weight_grams' => 1000]);
 
         $res->assertStatus(500)
             ->assertJsonStructure(['error']);

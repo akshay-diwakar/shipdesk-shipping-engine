@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\RazorpayWebhookController;
 use App\Http\Controllers\Api\V1\Admin\AdminSellerController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -8,6 +9,9 @@ use App\Http\Controllers\Api\V1\RateController;
 use App\Http\Controllers\Api\V1\ShipmentController;
 use App\Http\Controllers\Api\V1\WalletController;
 use Illuminate\Support\Facades\Route;
+
+// Health check endpoint
+Route::get('/health', HealthController::class);
 
 // Public webhook endpoints
 Route::post('/webhooks/razorpay', [RazorpayWebhookController::class, 'handle']);

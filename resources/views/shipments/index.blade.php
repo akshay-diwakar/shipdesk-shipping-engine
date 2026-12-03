@@ -46,9 +46,9 @@
                 <label class="block text-[11px] font-medium text-slate-400 mb-1">Filter by Courier</label>
                 <select name="courier" class="w-full bg-slate-900 border border-slate-800 focus:border-blue-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
                     <option value="">All Couriers</option>
-                    <option value="courier-a" {{ request('courier') === 'courier-a' ? 'selected' : '' }}>Courier A</option>
-                    <option value="courier-b" {{ request('courier') === 'courier-b' ? 'selected' : '' }}>Courier B</option>
-                    <option value="courier-c" {{ request('courier') === 'courier-c' ? 'selected' : '' }}>Courier C</option>
+                    <option value="delhivery" {{ request('courier') === 'delhivery' ? 'selected' : '' }}>Delhivery</option>
+                    <option value="bluedart" {{ request('courier') === 'bluedart' ? 'selected' : '' }}>Blue Dart</option>
+                    <option value="dtdc" {{ request('courier') === 'dtdc' ? 'selected' : '' }}>DTDC</option>
                 </select>
             </div>
 
@@ -97,9 +97,9 @@
                         </td>
                         <td class="py-3.5 px-6">
                             <span class="inline-block px-2.5 py-1 rounded-md text-xs font-medium uppercase
-                                {{ $shipment->courier === 'courier-a' ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20' : '' }}
-                                {{ $shipment->courier === 'courier-b' ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20' : '' }}
-                                {{ $shipment->courier === 'courier-c' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : '' }}">
+                                {{ $shipment->courier === 'delhivery' ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20' : '' }}
+                                {{ $shipment->courier === 'bluedart' ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20' : '' }}
+                                {{ $shipment->courier === 'dtdc' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : '' }}">
                                 {{ $shipment->courier }}
                             </span>
                         </td>

@@ -2,6 +2,7 @@
 
 namespace App\Services\Rates;
 
+use App\Http\Controllers\Mock\MockCourierController;
 use App\Models\CourierApiLog;
 use App\Services\Couriers\CourierManager;
 use App\Services\Couriers\DTOs\RateCalculationDTO;
@@ -10,6 +11,8 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -47,14 +50,18 @@ class RateAggregatorService
             return $cached;
         }
 
-        // 3. Parallel dispatch via Http::pool
+        // 3. Parallel dispatch via Http::pool (skip self-loopback on single-threaded Windows php artisan serve)
         $adapters = $this->courierManager->all();
         $startTimes = [];
         $timeout = config('couriers.timeout', 6);
         $retries = config('couriers.retries', 2);
         $backoffMs = config('couriers.retry_backoff_ms', 100);
 
-        $responses = Http::pool(function (Pool $pool) use ($adapters, $dto, &$startTimes, $timeout, $retries, $backoffMs) {
+        $bypassPool = ! app()->environment('testing')
+            && PHP_SAPI === 'cli-server'
+            && PHP_OS_FAMILY === 'Windows';
+
+        $responses = $bypassPool ? [] : Http::pool(function (Pool $pool) use ($adapters, $dto, &$startTimes, $timeout, $retries, $backoffMs) {
             $poolRequests = [];
             foreach ($adapters as $identifier => $adapter) {
                 $startTimes[$identifier] = microtime(true);
@@ -87,16 +94,25 @@ class RateAggregatorService
             $endpoint = $adapter->getRateEndpoint();
             $payload = $adapter->buildRatePayload($dto);
 
+            $responseData = null;
+            $statusCode = $response instanceof Response ? $response->status() : null;
+
             if ($response instanceof Response && $response->successful()) {
                 $responseData = $response->json() ?? [];
+            } elseif (! app()->environment('testing') && str_contains($endpoint, '/mock/') && ($bypassPool || $statusCode === 404 || $statusCode === null)) {
+                $responseData = $this->invokeLocalMockRates($identifier, $endpoint, $payload);
+                if ($responseData !== null) {
+                    $statusCode = 200;
+                }
+            }
 
-                // Audit log successful call
+            if ($responseData !== null) {
                 CourierApiLog::create([
                     'courier' => $identifier,
                     'endpoint' => $endpoint,
                     'request' => $payload,
                     'response' => $responseData,
-                    'status_code' => $response->status(),
+                    'status_code' => $statusCode,
                     'duration_ms' => $durationMs,
                     'success' => true,
                 ]);
@@ -108,10 +124,8 @@ class RateAggregatorService
                     $warnings[] = "Courier {$adapter->getDisplayName()} rate parsing failed: {$parseError->getMessage()}";
                 }
             } else {
-                $statusCode = $response instanceof Response ? $response->status() : null;
                 $errorBody = $response instanceof Response ? ($response->json() ?? ['raw' => $response->body()]) : ['error' => 'Connection timed out or dropped'];
 
-                // Audit log failed call
                 CourierApiLog::create([
                     'courier' => $identifier,
                     'endpoint' => $endpoint,
@@ -168,5 +182,33 @@ class RateAggregatorService
         $hash = md5("{$dto->pickupPincode}_{$dto->deliveryPincode}_{$dto->weightGrams}_{$dto->paymentMode}");
 
         return "shipping_rates:{$hash}";
+    }
+
+    /**
+     * Invoke local MockCourierController directly when Windows PHP built-in server cannot handle self-loopback or returns 404.
+     */
+    protected function invokeLocalMockRates(string $identifier, string $endpoint, array $payload): ?array
+    {
+        $mockController = app(MockCourierController::class);
+        $req = Request::create($endpoint, 'POST', $payload);
+        $req->headers->set('X-Mock-No-Delay', '1');
+        $req->headers->set('X-Mock-Force-Success', '1');
+
+        $methodMap = [
+            'delhivery' => 'delhiveryRates',
+            'bluedart' => 'bluedartRates',
+            'dtdc' => 'dtdcRates',
+        ];
+
+        $method = $methodMap[$identifier] ?? null;
+        if ($method === null) {
+            return null;
+        }
+
+        $mockRes = $mockController->{$method}($req);
+
+        return ($mockRes instanceof JsonResponse && $mockRes->getStatusCode() === 200)
+            ? $mockRes->getData(true)
+            : null;
     }
 }
