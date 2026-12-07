@@ -137,6 +137,21 @@ php artisan serve
 php artisan queue:work redis
 ```
 
+### Docker Setup (App + Queue Worker + MySQL + Redis)
+```bash
+# 1. Build and start all containers
+docker compose up -d --build
+
+# 2. Run database migrations
+docker compose exec app php artisan migrate
+
+# 3. Seed demo accounts & benchmark dataset
+docker compose exec app php artisan db:seed --class=ShipmentSeeder
+
+# 4. Verify health check
+curl http://127.0.0.1:8000/api/health
+```
+
 ### Pre-Configured Demo Accounts (1-Click Login on `/login`)
 - **Seller Account:** `seller@shipdesk.test` / Password: `password` (Pre-funded with ₹5,000 wallet balance)
 - **Admin Account:** `admin@shipdesk.test` / Password: `password` (Full access to all sellers & platform metrics)
